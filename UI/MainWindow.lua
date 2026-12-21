@@ -514,6 +514,7 @@ local function buildSettings(p)
         SL.Sync:Hello(true)
         say("Asked online guild members for anything this client is missing.")
     end)
+    W.Button(sync, "Export and backup", 160, 164, -82, function() SL.ExportWindow:Show() end)
 
     local opts = W.Box(p, 446, 202, 462, -134, C.card, C.line)
     W.Label(opts, "Options", 14, -12, 300, "h2")

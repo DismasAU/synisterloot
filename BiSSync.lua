@@ -338,6 +338,43 @@ function Sync:PeerDigest(sender, digest)
     end
 end
 
+-- Guild lists and removals as backup lines: "B <time> <source>" and "R <id> <time>".
+function Sync:Export()
+    local lines = {}
+    each(function(key)
+        local t, kind = state(key)
+        if kind == "L" then
+            lines[#lines + 1] = "B " .. t .. " " .. store().lists[key].source
+        else
+            lines[#lines + 1] = "R " .. toWire(key) .. " " .. t
+        end
+    end)
+    table.sort(lines)
+    return lines
+end
+
+-- Take one backup line the officer chose to restore. The newest change still wins.
+function Sync:Import(kind, a, b)
+    if kind == "B" then
+        local t, d = tonumber(a), SL.BiS.Parse(b)
+        if not d or not stampOk(t) then return false end
+        local key = fromWire(d.wowClass .. ":" .. d.phase .. ":" .. hex(d.spec:lower()))
+        if not key or not beats(t, "L", hash(d.source), key) then return false end
+        if not SL.bis:Import(d.source, "guild", nil, true, SL.me, time()) then return false end
+        store().lists[key].t = t
+        store().removed[key] = nil
+        queue(key)
+        return true
+    elseif kind == "R" then
+        local key, t = fromWire(a), tonumber(b)
+        if not key or not stampOk(t) or not beats(t, "D", 0, key) then return false end
+        applyRemoval(key, t, "the backup")
+        queue(key)
+        return true
+    end
+    return false
+end
+
 function Sync:OnInit()
     SL.Comms:Register("BIS", onBis)
     SL.Comms:Register("BISDEL", onDel)

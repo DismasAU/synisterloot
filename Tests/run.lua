@@ -439,7 +439,7 @@ test("every window builds and refreshes; slash commands run", function()
         H.advance(1)
         D.Loot:Remove(entry)
         for _, cmd in ipairs({ "", "help", "ml", "add 1002", "bis", "bis find 12640", "set", "set bidDuration 45",
-            "raid", "alts", "link", "unlink Nobody", "price", "price TRINKET 175", "itemgp 1002 300", "ep 10 test", "cp 5 test", "adjust Thorn Wick 1 2 3 note",
+            "raid", "export", "alts", "link", "unlink Nobody", "price", "price TRINKET 175", "itemgp 1002 300", "ep 10 test", "cp 5 test", "adjust Thorn Wick 1 2 3 note",
             "decay", "sync", "rebuild", "diag", "test", "test", "debug", "debug", "nonsense" }) do
             client.env.SlashCmdList.SYNISTERLOOT(cmd)
         end
@@ -595,6 +595,45 @@ test("alts: an alt shares its main's points, links sync, awards go to the main o
     eq((D.epgp:Get("Late Comer")), 0)
     eq((D.epgp:Get("Thorn Wick")), ep + 15)
     eq(T.Config:Digest(), D.Config:Digest())
+end)
+
+test("export and backup: CSV exports, and a wiped officer restores everything from a backup", function()
+    local standings, count = D.Backup:Standings()
+    assert(count >= 3 and standings:find("Character,Class,Rank,EP,GP,PR,CP,Alts", 1, true))
+    assert(standings:find("Thorn Wick", 1, true))
+    local loot, awards = D.Backup:Loot()
+    assert(awards >= 1 and loot:find("Date,Item ID", 1, true))
+    assert(select(2, D.Backup:History()) >= D.epgp:Count())
+    eq(row, nil) -- the CSV helper stays private
+
+    assert(D.Alts:Link("Late Comer", "Thorn Wick"))
+    H.advance(10)
+    local backup, records = D.Backup:Full()
+    eq(records, D.epgp:Count())
+    eq((T.Backup:Restore(backup)), false, "a member cannot restore")
+    eq((D.Backup:Restore("hello")), false)
+    eq((D.Backup:Restore(backup:sub(1, #backup - 40))), false, "a cut-off backup is refused")
+    local ok, summary = D.Backup:Restore(backup)
+    assert(ok and summary:find("Restored 0 point record", 1, true), "restoring onto the same data changes nothing")
+
+    -- The officer loses everything and restores from the text.
+    dray.online = false
+    local again = H.newClient("Dray Ven", "PALADIN")
+    H.rosterChanged()
+    local R = again.SL
+    eq(R.epgp:Count(), 0)
+    assert(R.Backup:Restore("\n  " .. backup:gsub("\n", "\r\n") .. "\n"))
+    eq(R.epgp:Count(), D.epgp:Count())
+    eq(R.epgp:PR("Thorn Wick"), D.epgp:PR("Thorn Wick"))
+    eq(R.settings.bidDuration, D.settings.bidDuration, "rules come back")
+    eq(R.Items.DefaultCost(1002), 300, "prices come back")
+    eq(R.Alts:Main("Late Comer"), "Thorn Wick", "alt links come back")
+    eq(#R.bis:List(), #D.bis:List(), "BiS lists come back")
+    eq(R.Config:Digest(), D.Config:Digest())
+    again.online = false
+    dray.online = true
+    assert(D.Alts:Unlink("Late Comer"))
+    H.advance(10)
 end)
 
 print(string.format("\n%d tests passed.", passed))

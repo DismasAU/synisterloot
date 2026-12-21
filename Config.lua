@@ -280,6 +280,32 @@ local function onCfg(fields, sender)
     end
 end
 
+-- Every shared setting this client holds, as "key=value=time" (for a backup).
+function Config:Export()
+    adopt()
+    local list = {}
+    for key, t in pairs(meta()) do list[#list + 1] = key .. "=" .. encode(self:Get(key)) .. "=" .. t end
+    table.sort(list)
+    return list
+end
+
+-- Take one exported entry from a backup the officer chose to restore. The newest change
+-- still wins. Returns true when it changed something.
+function Config:Import(entry)
+    local key, text, stamp = tostring(entry):match("^([^=]+)=([^=]*)=(%d+)$")
+    local t = tonumber(stamp)
+    if not key or not t or t > now() + MAX_SKEW then return false end
+    local value, ok = decode(key, text)
+    if not ok or not self:Valid(key, value) then return false end
+    local stamps = meta()
+    local mine = stamps[key] or 0
+    if not (t > mine or (t == mine and text > encode(self:Get(key)))) then return false end
+    write(key, value)
+    stamps[key] = t
+    queue(key)
+    return true
+end
+
 function Config:OnInit()
     SL.Comms:Register("CFG", onCfg)
 end

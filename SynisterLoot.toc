@@ -2,7 +2,7 @@
 ## Title: |cffe0be78Synister Loot|r
 ## Notes: Guild EPGP with blind Main Spec / Off Spec / Cosmetic bidding. Fair loot. Rewarded effort. Guild progression.
 ## Author: DismasAU
-## Version: 0.9.0
+## Version: 0.10.0
 ## Category: Loot
 ## SavedVariables: SynisterLootDB
 ## IconTexture: Interface\Icons\INV_Misc_Coin_17
@@ -20,6 +20,7 @@ Sync.lua
 Config.lua
 BiSSync.lua
 Alts.lua
+Backup.lua
 Loot.lua
 Session.lua
 Raid.lua
@@ -28,4 +29,5 @@ UI\BidWindow.lua
 UI\MasterWindow.lua
 UI\BiSPanel.lua
 UI\MainWindow.lua
+UI\ExportWindow.lua
 Commands.lua

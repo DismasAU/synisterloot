@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 0.9.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 0.10.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 ## Install
 
@@ -65,6 +65,17 @@ On the Alts tab an officer types an alt's name and its main's name and presses *
 
 **Unlink selected** stops the sharing; everything earned stays with the main and the alt starts from zero. An alt cannot have alts of its own.
 
+## Export and backup
+
+`/sl export`, or **Export and backup** on the Settings tab, opens a window with a text box. Addons cannot write files, so everything is text you copy out with Ctrl+A, Ctrl+C:
+
+- **Standings**, **Loot history** and **All changes** as CSV, for a spreadsheet.
+- **Full backup**: every point record, the guild rules and prices, alt links and BiS lists. Keep it in a text file.
+
+An officer can paste a full backup back in and press **Restore from pasted backup**. Restoring merges: records already held are skipped, the newest change to a rule or list still wins, nothing is deleted, and what was restored is then offered to the rest of the guild. A backup only restores into the guild it came from.
+
+The game also keeps all of this in `WTF\Account\<account>\SavedVariables\SynisterLoot.lua`; copying that file while the game is closed is a complete backup too.
+
 ## BiS lists (OXM.gg)
 
 Open `/sl bis` and paste an export from the OXM BiS Manager (`OXM:...`). It is checked as soon as you paste it; then choose Guild or Personal and press **Approve and sync**.
@@ -116,7 +127,6 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 ## What is not built yet
 
 - Attendance tracking and standby; EP is awarded by hand or from the boss-kill prompt.
-- Export/backup, and ledger compaction (a brand-new install downloads the full history, which will get slow after many months).
 - Legendary, recipe and guild-bank allocation rules beyond editing the cost by hand.
 
 ## Development
