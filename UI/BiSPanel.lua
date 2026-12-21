@@ -144,6 +144,7 @@ function Panel:Build(parent)
     end
     input:SetScript("OnTextChanged", function(self)
         self:SetHeight(math.max(68, math.ceil(#self:GetText() / 60) * 15))
+        if self.fit then self.fit() end
         if preview then invalidate() end
     end)
 

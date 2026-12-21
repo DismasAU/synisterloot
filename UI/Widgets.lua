@@ -349,12 +349,25 @@ function W.TextArea(parent, width, height, x, y)
     input:SetScript("OnEditFocusGained", function() skin(box, C.card, C.gold) end)
     input:SetScript("OnEditFocusLost", function() skin(box, C.card, C.line) end)
     scroll:SetScrollChild(input)
+    if scroll.SetClipsChildren then scroll:SetClipsChildren(true) end
     local pos = 0
+    -- A long paste makes the edit box far taller than the visible area. Without this it would
+    -- sit invisibly over everything below it and swallow their clicks.
+    local function fit()
+        local visible = height - 16
+        local tall = input:GetHeight() or visible
+        pos = math.max(0, math.min(math.max(0, tall - visible), pos))
+        scroll:SetVerticalScroll(pos)
+        if input.SetHitRectInsets then
+            input:SetHitRectInsets(0, 0, pos, math.max(0, tall - visible - pos))
+        end
+    end
+    input:SetScript("OnSizeChanged", fit)
+    input.fit = fit
     scroll:EnableMouseWheel(true)
-    scroll:SetScript("OnMouseWheel", function(self, delta)
-        local range = math.max(0, (input:GetHeight() or 0) - (height - 16))
-        pos = math.max(0, math.min(range, pos - delta * 28))
-        self:SetVerticalScroll(pos)
+    scroll:SetScript("OnMouseWheel", function(_, delta)
+        pos = pos - delta * 28
+        fit()
     end)
     box:EnableMouse(true)
     box:SetScript("OnMouseDown", function() input:SetFocus() end)
