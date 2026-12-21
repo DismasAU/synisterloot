@@ -84,7 +84,7 @@ function Raid:OnPointsWhisper(text, rawSender)
     if SL.IsSecret(text, rawSender) or type(text) ~= "string" or type(rawSender) ~= "string" then return end
     local word = text:lower():gsub("^[%s!]+", ""):gsub("%s+$", "")
     if word ~= "epgp" then return end
-    if not SL.Guild:CanWrite() then return end
+    if not SL.Guild:CanWrite() or not SL.settings.epgpWhisper then return end
     local now = GetTime()
     if lastPoints[rawSender] and now - lastPoints[rawSender] < 5 then return end
     lastPoints[rawSender] = now

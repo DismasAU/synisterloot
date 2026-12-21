@@ -132,7 +132,7 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 
 ## Checking your own points by whisper
 
-Whisper `epgp` to any officer or the guild master who is online with the addon and you are whispered back your EP, GP and PR. You do not need the addon yourself. An alt gets its main's figures.
+Whisper `epgp` to any officer or the guild master who is online with the addon and you are whispered back your EP, GP and PR. You do not need the addon yourself. An alt gets its main's figures. Officers can turn this off on the Settings tab.
 
 ## Wiping history
 

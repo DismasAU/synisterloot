@@ -25,6 +25,7 @@ DB.DEFAULTS = {
     epBoss = 50,
     epWipe = 25,
     epStandby = 75,
+    epgpWhisper = true,     -- officers answer a whispered "epgp" with the sender's figures
     standbyWhisper = true,  -- guild members may whisper "standby" to the tracking officer
     standbyPercent = 100,   -- share of raid-start and boss-kill EP paid to the standby list
     cpRaid = 10,

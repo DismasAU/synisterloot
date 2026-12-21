@@ -405,6 +405,7 @@ local OPTIONS = {
     { "bossPrompt", "Offer to award EP after a boss kill" },
     { "decayGP", "Decay reduces gear GP as well as EP" },
     { "standbyWhisper", "Guild members can whisper \"standby\" to join standby" },
+    { "epgpWhisper", "Answer a whispered \"epgp\" with that member's EP, GP and PR" },
     { "testMode", "Test mode: bidding without a master-loot raid" },
 }
 
@@ -535,7 +536,7 @@ local function buildSettings(p)
     for i, option in ipairs(OPTIONS) do
         local key, text = option[1], option[2]
         local check
-        check = W.Check(opts, text, 14, -40 - (i - 1) * 22, function(_, on)
+        check = W.Check(opts, text, 14, -38 - (i - 1) * 20, function(_, on)
             if key ~= "testMode" and not SL.Guild:CanWrite() then
                 check:SetChecked(SL.settings[key] and true or false)
                 return say("Only officers can change guild rules.", true)

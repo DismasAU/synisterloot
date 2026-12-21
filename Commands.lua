@@ -6,7 +6,7 @@ local SETTINGS = {
     closeEarly = "boolean", minQuality = "number", officerRank = "number", decayPercent = "number",
     decayGP = "boolean", announce = "boolean", strictEligibility = "boolean", bossPrompt = "boolean",
     testMode = "boolean", bisPhase = "phase", epAttendance = "number", epBoss = "number",
-    epWipe = "number", epStandby = "number", standbyPercent = "number", standbyWhisper = "boolean", cpRaid = "number", cpMinBid = "number", cpIncrement = "number",
+    epWipe = "number", epStandby = "number", standbyPercent = "number", standbyWhisper = "boolean", epgpWhisper = "boolean", cpRaid = "number", cpMinBid = "number", cpIncrement = "number",
 }
 
 local HELP = {
