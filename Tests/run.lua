@@ -1,0 +1,377 @@
+-- Synister Loot test suite. Requires Lua 5.1. Run from the addon folder:  lua Tests/run.lua
+local H = dofile("Tests/harness.lua")
+math.randomseed(7)
+
+local passed = 0
+local function test(name, fn)
+    local ok, err = pcall(fn)
+    if ok and #H.errors > 0 then ok, err = false, table.concat(H.errors, " | ") end
+    if not ok then error("FAIL: " .. name .. ": " .. tostring(err), 0) end
+    passed = passed + 1
+    print("PASS " .. name)
+end
+local function eq(a, b, what)
+    if a ~= b then error((what or "value") .. ": expected " .. tostring(b) .. ", got " .. tostring(a), 2) end
+end
+
+local function read(path)
+    local f = assert(io.open(path, "rb"))
+    local s = f:read("*a")
+    f:close()
+    return s
+end
+local fixture = read("Tests/arms-oxm-v2.txt")
+
+----------------------------------------------------------------------
+-- World: a guild of four, three of them in a master-loot raid.
+----------------------------------------------------------------------
+H.guild = { ["Dray Ven"] = 0, ["Thorn Wick"] = 3, ["Ala Tar"] = 3, ["Late Comer"] = 3 }
+H.raid = { "Dray Ven", "Thorn Wick", "Ala Tar" }
+H.masterLooter = "Dray Ven"
+
+local dray = H.newClient("Dray Ven", "PALADIN")
+local thorn = H.newClient("Thorn Wick", "WARRIOR")
+local ala = H.newClient("Ala Tar", "MAGE")
+H.rosterChanged()
+H.advance(10)
+
+local D, T, A = dray.SL, thorn.SL, ala.SL
+
+test("clients load and identify themselves", function()
+    eq(D.me, "Dray Ven")
+    eq(D.guildKey, "Synister")
+    eq(D.Guild:CanWrite(), true, "guild master is an officer")
+    eq(T.Guild:CanWrite(), false, "rank 3 is not an officer")
+    eq(T.Guild:IsOfficer("Dray Ven"), true)
+    eq(T.Group:IsLootAuthority("Dray Ven"), true)
+    eq(T.Group:IsLootAuthority("Thorn Wick"), false)
+    eq(D.Resolve("Thorn Wick-TestRealm"), "Thorn Wick")
+    eq(D.Resolve("Thorn-TestRealm"), "Thorn Wick", "bare first name resolves when unique")
+end)
+
+test("EPGP: priority, base GP and wire round trip", function()
+    local E = D.EPGP
+    local store = {}
+    local e = E.New(store, { baseGP = 1000, decayPercent = 10, decayGP = true }, "Tester#aaaaa")
+    e:AwardEP({ "A", "B" }, 2400, "raid", "Tester")
+    e:Adjust("A", 0, 200, 0, "seed", "Tester")
+    local ep, gp, pr = e:Get("A")
+    eq(ep, 2400); eq(gp, 1200); eq(pr, 2)
+    eq(e:PR("B"), 2.4)
+    eq(e:PR("Nobody"), 0)
+    eq(string.format("%.3f", e:PRAfter("A", 150)), "1.778")
+
+    local tx = e:AwardItem("A", "MS", 150, 1001, "Tester", "")
+    local decoded = assert(E.DecodeTx(E.EncodeTx(tx)))
+    eq(E.EncodeTx(decoded), E.EncodeTx(tx))
+    eq(decoded.i, 1001); eq(decoded.b, "MS"); eq(decoded.d[1].gp, 150)
+
+    local other = E.New({}, { baseGP = 1000 }, "Other#bbbbb")
+    local list = {}
+    for _, t in pairs(store.txs["Tester#aaaaa"]) do list[#list + 1] = t end
+    for i = #list, 1, -1 do eq(other:Receive(assert(E.DecodeTx(E.EncodeTx(list[i])))), "new") end
+    eq(other:PR("A"), e:PR("A"), "order of arrival does not matter")
+    eq(other:Receive(list[1]), "dup")
+    eq(other.store.vector["Tester#aaaaa"], 3)
+
+    local forged = assert(E.DecodeTx(E.EncodeTx(list[1])))
+    forged.d[1].ep = 999999
+    eq(other:Receive(forged), "conflict")
+    eq(E.DecodeTx("x~1~1~EP~~~~~~5,0,0:"), nil)
+    eq(E.DecodeTx("x~1~1~BAD~~~~~~5,0,0:A"), nil)
+    eq(E.DecodeTx("x~1~1~EP~~~~~~5,0:A"), nil)
+end)
+
+test("EPGP: decay keeps base GP, reversal restores", function()
+    local E = D.EPGP
+    local e = E.New({}, { baseGP = 1000, decayPercent = 10, decayGP = true }, "Tester#aaaaa")
+    e:AwardEP({ "A" }, 1000, "raid", "T")
+    local award = e:AwardItem("A", "MS", 200, 1001, "T", "")
+    e:Decay("T")
+    local ep, gp, _, _, gear = e:Get("A")
+    eq(ep, 900); eq(gear, 180); eq(gp, 1180)
+    assert(e:Reverse(award.a, award.s, "T", "mistake"))
+    eq(select(5, e:Get("A")), 0, "gear GP reads as zero, never negative")
+    eq(e:Reverse(award.a, award.s, "T", "again"), nil, "cannot reverse twice")
+    e:Rebuild()
+    eq((e:Get("A")), 900)
+end)
+
+test("bid ranking and cosmetic rules", function()
+    local S = D.Session
+    local rows = S.Rank({
+        { name = "os", type = "OS", pr = 9, amount = 0, roll = 5 },
+        { name = "cos", type = "COS", pr = 0, amount = 80, roll = 5 },
+        { name = "pass", type = "PASS", pr = 99, amount = 0, roll = 5 },
+        { name = "ms-low", type = "MS", pr = 1.5, amount = 0, roll = 900 },
+        { name = "ms-high", type = "MS", pr = 2.4, amount = 0, roll = 1 },
+        { name = "ms-tie", type = "MS", pr = 2.4, amount = 0, roll = 2 },
+    })
+    eq(rows[1].name, "ms-tie", "equal PR is settled by the roll")
+    eq(rows[2].name, "ms-high"); eq(rows[3].name, "ms-low")
+    eq(rows[4].name, "os"); eq(rows[5].name, "cos"); eq(rows[6].name, "pass")
+    local settings = { cpMinBid = 10, cpIncrement = 5 }
+    eq(S.CheckCosmetic(80, 120, settings), true)
+    eq(S.CheckCosmetic(5, 120, settings), false)
+    eq(S.CheckCosmetic(12, 120, settings), false)
+    eq(S.CheckCosmetic(130, 120, settings), false)
+    eq(S.Cost(125, "OS", { osMult = 0.5 }), 63)
+end)
+
+test("item eligibility and prices", function()
+    local I = D.Items
+    eq(I.ClassCanUse("MAGE", 4, 4, "INVTYPE_SHOULDER"), false, "mage cannot wear plate")
+    eq(I.ClassCanUse("WARRIOR", 4, 1, "INVTYPE_CHEST"), true, "warrior can wear cloth")
+    eq(I.ClassCanUse("MAGE", 4, 1, "INVTYPE_CLOAK"), true)
+    eq(I.ClassCanUse("WARRIOR", 2, 19, "INVTYPE_RANGEDRIGHT"), false, "warrior cannot use wands")
+    eq(I.ClassCanUse("MAGE", 4, 0, "INVTYPE_TRINKET"), true)
+    eq(I.ClassCanUse("MAGE", 15, 5, ""), true, "non-equipment is open to all")
+    eq(I.Price("INVTYPE_2HWEAPON", 1, D.settings), 200)
+    eq(I.Price("INVTYPE_TRINKET", 1, D.settings), 150)
+    eq(I.DefaultCost(1001), 100)
+    eq((A.Items.Eligible(1001, "MAGE")), false)
+    H.items[1001].classes = "Warrior, Paladin"
+    eq((T.Items.Eligible(1001, "WARRIOR")), true)
+    eq(D.Items.AllowedClasses(1001).PALADIN, true)
+    H.items[1001].classes = nil
+end)
+
+test("BiS: OXM import, lookup and personal lists with surnames", function()
+    local parsed = assert(D.BiS.Parse(fixture))
+    eq(parsed.wowClass, "WARRIOR"); eq(parsed.spec, "Arms"); eq(#parsed.entries, 16)
+    assert(D.bis:Import(fixture, "guild", nil, false, D.me, 1))
+    eq(#D.bis:Find(12640), 1)
+    assert(T.bis:Import(fixture, "personal", "Thorn Wick", false, T.me, 1))
+    eq(T.Session:PersonalBis(12640), true)
+    eq(A.Session:PersonalBis(12640), false)
+    eq(#D.BiSPanel.Lines(12640), 1)
+end)
+
+test("BiS: officers share guild lists, members cannot", function()
+    eq((T.BiSPanel:Share()), nil)
+    eq((D.BiSPanel:Share()), 1)
+    H.advance(30)
+    eq(#A.bis:Find(12640), 1, "member received the guild list")
+    eq(A.bis:List()[1].scope, "guild")
+end)
+
+test("officer awards replicate to the guild (chunked message)", function()
+    local names = {}
+    for i = 1, 40 do names[i] = "Raider Number" .. i end
+    names[#names + 1] = "Thorn Wick"; names[#names + 1] = "Ala Tar"; names[#names + 1] = "Dray Ven"
+    assert(D.epgp:AwardEP(names, 2400, "Raid attendance", D.me))
+    assert(D.epgp:Adjust("Ala Tar", 0, 0, 80, "Cosmetic seed", D.me))
+    H.advance(20)
+    eq((T.epgp:Get("Thorn Wick")), 2400)
+    eq((A.epgp:Get("Raider Number40")), 2400)
+    eq(select(4, A.epgp:Get("Ala Tar")), 80)
+    eq(T.epgp:Count(), 2)
+end)
+
+test("changes from a non-officer are ignored", function()
+    assert(T.epgp:Adjust("Thorn Wick", 99999, 0, 0, "cheating", T.me))
+    H.advance(20)
+    eq((D.epgp:Get("Thorn Wick")), 2400)
+    eq((A.epgp:Get("Thorn Wick")), 2400)
+    -- put the cheater's own copy back in line for the rest of the suite
+    T.db.txs[T.epgp.author] = nil
+    T.db.vector[T.epgp.author] = nil
+    T.epgp:Rebuild()
+end)
+
+test("loot window fills the Master Looter's queue only", function()
+    thorn.openLoot({ 1001 })
+    eq(#T.Loot.queue, 0)
+    dray.openLoot({ 1001, 1002, 1003 })
+    eq(#D.Loot.queue, 3)
+    eq(D.Loot.queue[1].itemID, 1001)
+end)
+
+test("a non-authority cannot open bidding", function()
+    local entry = T.Loot:Add(1002)
+    eq((T.Session:Start(entry, 150, false)), nil)
+    T.Loot:Remove(entry)
+end)
+
+test("bidding: blind bids, class lockout, award through master loot", function()
+    local entry = D.Loot.queue[1]
+    assert(D.Session:Start(entry, 100, false))
+    H.advance(1)
+    eq(T.Session.cur.itemID, 1001); eq(A.Session.cur.msCost, 100); eq(A.Session.cur.osCost, 50)
+    eq(T.Session.cur.bis, "", "plate shoulders are on no list")
+
+    eq((A.Session:Submit("MS")), nil, "mage is locked out of plate locally")
+    -- a tampered client that sends the bid anyway is refused by the Master Looter
+    A.Comms:Send("WHISPER", A.Session.cur.mlRaw, "BID", A.Session.cur.id, "MS", 0, 0)
+    H.advance(1)
+    eq(D.Session.ml.bids["Ala Tar"], nil)
+    assert(A.Session.cur.error, "bidder is told why")
+
+    assert(T.Session:Submit("MS"))
+    assert(D.Session:Submit("OS"))
+    H.advance(1)
+    eq(T.Session.cur.confirmed, "MS")
+    eq(A.Session.ml, nil, "other players hold no bid data")
+    eq(D.Session.ml.state, "open")
+    local bids, passes, waiting, silent = D.Session:Counts()
+    eq(bids, 2); eq(passes, 0); eq(waiting, 1); eq(silent, 0)
+
+    assert(T.Session:Submit("OS"))   -- change of mind before closing
+    assert(T.Session:Submit("MS"))
+    assert(A.Session:Submit("PASS"))
+    H.advance(1)
+    eq(D.Session.ml.state, "closed", "closes early once everyone answered")
+    eq(T.Session.cur.state, "closed")
+    eq(D.Session:Recommended().name, "Thorn Wick", "Main Spec beats Off Spec")
+
+    eq((D.Session:Award("Dray Ven", "")), nil, "override needs a reason")
+    assert(D.Session:Award("Thorn Wick", ""))
+    eq(D.Session.ml.state, "awarding")
+    eq((D.epgp:Get("Thorn Wick")), 2400)
+    eq(select(5, D.epgp:Get("Thorn Wick")), 0, "nothing charged before the transfer is confirmed")
+    H.advance(1)
+    eq(dray.given.to, "Thorn Wick"); eq(dray.given.item, 1001)
+    eq(D.Session.ml, nil)
+    eq(entry.status, "awarded")
+    eq(select(5, D.epgp:Get("Thorn Wick")), 100)
+    H.advance(15)
+    eq(select(5, A.epgp:Get("Thorn Wick")), 100, "award replicated")
+    eq(T.Session.cur.winner, "Thorn Wick")
+    local last = H.chat[#H.chat]
+    eq(last.channel, "RAID")
+    assert(last.text:find("Thorn Wick wins", 1, true) and last.text:find("+100 GP", 1, true)
+        and last.text:find("New PR: 2.182", 1, true), last.text)
+end)
+
+test("updated PR decides the next item; unconfirmed transfer charges nothing", function()
+    local entry = D.Loot.queue[2] -- sword: both can use it
+    eq(entry.itemID, 1002)
+    assert(D.Session:Start(entry, 150, false))
+    H.advance(1)
+    assert(T.Session:Submit("MS")); assert(D.Session:Submit("MS")); assert(A.Session:Submit("PASS"))
+    H.advance(1)
+    eq(D.Session:Recommended().name, "Dray Ven", "Thorn's PR dropped after the first award")
+
+    dray.transferFails, dray.autoConfirm = true, false
+    assert(D.Session:Award("Dray Ven", ""))
+    H.advance(8)
+    eq(D.Session.ml.state, "closed", "declining the prompt returns to the closed session")
+    eq(select(5, D.epgp:Get("Dray Ven")), 0)
+
+    dray.transferFails, dray.autoConfirm = false, true
+    assert(D.Session:Award("Dray Ven", ""))
+    H.advance(2)
+    eq(select(5, D.epgp:Get("Dray Ven")), 150)
+    eq(D.epgp:Count(), 4)
+end)
+
+test("cosmetic item: CP bids only, highest bid wins, GP untouched", function()
+    local entry = D.Loot.queue[3]
+    assert(D.Session:Start(entry, 0, true))
+    H.advance(1)
+    eq((T.Session:Submit("MS")), nil, "gear bids are closed on a cosmetic item")
+    eq((T.Session:Submit("COS", 10)), nil, "cannot bid CP you do not have")
+    eq((A.Session:Submit("COS", 85)), nil, "more than the balance")
+    assert(A.Session:Submit("COS", 65))
+    assert(T.Session:Submit("PASS")); assert(D.Session:Submit("PASS"))
+    H.advance(1)
+    eq(D.Session:Recommended().name, "Ala Tar")
+    dray.loot = {} ; dray.lootOpen = false ; dray.fire("LOOT_CLOSED")  -- no loot window: manual hand-over prompt
+    assert(D.Session:Award("Ala Tar", ""))
+    H.advance(2)
+    assert(dray.popups[#dray.popups]:find("hand the item over yourself", 1, true))
+    eq(select(4, D.epgp:Get("Ala Tar")), 15)
+    eq(select(5, D.epgp:Get("Ala Tar")), 0)
+    local free = D.EPGP.New({}, { baseGP = 1000 }, "Tester#aaaaa")
+    local record = assert(free:AwardItem("A", "MS", 0, 1001, "T", ""), "a 0 GP award is still recorded")
+    assert(D.EPGP.DecodeTx(D.EPGP.EncodeTx(record)))
+    assert(H.chat[#H.chat].text:find("65 CP spent", 1, true))
+end)
+
+test("cancel and no-bid sessions change nothing", function()
+    local before = D.epgp:Count()
+    local entry = D.Loot:Add(1002)
+    assert(D.Session:Start(entry, 150, false))
+    H.advance(1)
+    assert(T.Session:Submit("MS"))
+    H.advance(1)
+    D.Session:Cancel()
+    H.advance(1)
+    eq(entry.status, "queued"); eq(T.Session.cur.state, "cancelled")
+    assert(D.Session:Start(entry, 150, false))
+    H.advance(40) -- nobody answers; the timer closes it
+    eq(D.Session.ml.state, "closed")
+    D.Session:NoAward()
+    assert(H.chat[#H.chat].text:find("No bids received", 1, true))
+    eq(D.epgp:Count(), before)
+end)
+
+test("a client that was offline catches up from an officer", function()
+    local late = H.newClient("Late Comer", "WARRIOR")
+    H.rosterChanged()
+    H.advance(60)
+    local L = late.SL
+    eq(L.epgp:Count(), D.epgp:Count())
+    eq(L.epgp:PR("Thorn Wick"), D.epgp:PR("Thorn Wick"))
+    eq(select(4, L.epgp:Get("Ala Tar")), 15)
+end)
+
+test("messages queue through an addon-message lockdown", function()
+    H.lockdown = true
+    assert(D.epgp:Adjust("Thorn Wick", 50, 0, 0, "during the fight", D.me))
+    H.advance(10)
+    eq((T.epgp:Get("Thorn Wick")), 2400)
+    H.lockdown = false
+    H.advance(10)
+    eq((T.epgp:Get("Thorn Wick")), 2450)
+end)
+
+test("saved data survives a reload", function()
+    local saved = dray.env.SynisterLootDB
+    dray.online = false
+    local again = H.newClient("Dray Ven", "PALADIN", saved)
+    H.advance(5)
+    eq(again.SL.epgp:Count(), D.epgp:Count())
+    eq(again.SL.epgp:PR("Thorn Wick"), D.epgp:PR("Thorn Wick"))
+    eq(#again.SL.bis:List(), 1)
+    eq(again.SL.epgp.author, D.epgp.author)
+    again.online = false
+    dray.online = true
+end)
+
+test("every window builds and refreshes; slash commands run", function()
+    for _, client in ipairs({ dray, thorn }) do
+        local SL = client.SL
+        for _, tab in ipairs({ "Standings", "History", "Officer", "BiS" }) do SL.MainWindow:Show(tab) end
+        SL.MasterWindow:Show()
+        local entry = D.Loot:Add(12640)
+        assert(D.Session:Start(entry, 100, false))
+        H.advance(1)
+        SL.BidWindow:Show()
+        SL.MasterWindow:Refresh()
+        for _, frame in ipairs(client.frames) do
+            local update = frame.__scripts.OnUpdate
+            if update then update(frame, 1.5) end
+        end
+        eq(T.Session.cur.bis, "WARRIOR:Arms", "BiS classes travel with the item")
+        D.Session:Cancel()
+        H.advance(1)
+        D.Loot:Remove(entry)
+        for _, cmd in ipairs({ "", "help", "ml", "add 1002", "bis", "bis find 12640", "set", "set bidDuration 45",
+            "price", "price TRINKET 175", "itemgp 1002 300", "ep 10 test", "cp 5 test", "adjust Thorn Wick 1 2 3 note",
+            "decay", "sync", "rebuild", "diag", "test", "test", "debug", "debug", "nonsense" }) do
+            client.env.SlashCmdList.SYNISTERLOOT(cmd)
+        end
+        if client.tooltipHook then
+            local tip = client.env.GameTooltip
+            client.tooltipHook(tip, { id = 12640 })
+            assert(#tip.__lines > 0, "tooltip shows BiS lines")
+        end
+    end
+    H.advance(30)
+    eq(D.settings.bidDuration, 45)
+    eq(T.settings.bidDuration, 30, "a member cannot change settings")
+    eq(D.Items.DefaultCost(1002), 300)
+end)
+
+print(string.format("\n%d tests passed.", passed))

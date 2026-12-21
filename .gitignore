@@ -1,0 +1,4 @@
+# Private planning exports - kept local, not published
+docs/*.pdf
+__pycache__/
+*.pyc

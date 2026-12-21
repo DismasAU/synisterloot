@@ -1,0 +1,129 @@
+# Synister Loot
+
+*Fair loot. Rewarded effort. Guild progression.*
+
+A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
+
+**Status: 0.2.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
+
+## Install
+
+1. Put this folder in `World of Warcraft/_forever_/Interface/AddOns/` and make sure it is named `SynisterLoot`.
+2. Restart the game (a `/reload` is not enough the first time) and enable **Synister Loot**.
+3. Type `/sl`.
+
+Everyone in the raid needs the addon to bid. Raiders without it show up in the Master Looter's window as "without the addon".
+
+## How loot works
+
+1. The Master Looter opens a boss's loot window. Epic and better items are added to the loot queue and the Master Looter window opens.
+2. They pick an item, check the GP cost, and press **Start bidding**.
+3. Every raider's bidding window opens showing the item, its cost, which class/spec BiS lists it is on, and their own EP, GP, PR and CP.
+4. Raiders choose a response. Bids are whispered to the Master Looter's addon, so nobody else sees them. A bid can be changed until bidding closes.
+5. Bidding closes after 30 seconds, or as soon as everyone has answered.
+6. The Master Looter sees every bid, ranked, with a recommended winner, and presses **Award**. Picking anyone else needs a written reason.
+7. The item is handed over through master loot. Points are charged only after the game confirms the transfer, then the result is announced in raid chat.
+
+| Priority | Bid | Winner | Cost |
+|---|---|---|---|
+| 1 | Main Spec | Highest PR | 100% of the item's GP |
+| 2 | Off Spec | Highest PR | 50% of the item's GP |
+| 3 | Cosmetic | Highest CP bid | The CP that was bid |
+| - | Pass | - | Nothing |
+
+Equal PR (or equal CP bids) is settled by a random roll that each bid is given when it arrives. A class that can never equip an item (a Mage and plate, for example) cannot bid Main Spec or Off Spec on it; both the bidder's addon and the Master Looter's addon enforce this.
+
+## Points
+
+- **PR = EP / (Base GP + gear GP)**. Base GP defaults to 1000 and is never decayed.
+- **EP** is awarded by officers: to the whole group from the Officer tab or `/sl ep`, and after a raid boss kill the Master Looter is asked whether to award the boss EP.
+- **GP** is added when an item is won.
+- **CP (Cosmetic Points)** is a separate balance for mounts, pets and appearances. It never affects PR and never decays. Minimum bid 10, in steps of 5, never more than you have.
+- Every change is a ledger entry (History tab). Officers can reverse an entry, which adds a new entry rather than deleting the old one.
+
+Default GP prices: armour, rings, necks, cloaks and ranged 100; shields and off-hand items 125; one-handed weapons and trinkets 150; two-handed weapons 200. Change them with `/sl price`, set a fixed price for one item with `/sl itemgp`, or edit the cost in the Master Looter window before starting.
+
+## Who can change points
+
+Guild members at or above the officer rank (`/sl set officerRank`, default 1, where 0 is the guild master). Every client checks the sender of a change against the guild roster and ignores changes from anyone else. Standings are shared over the guild addon channel: when you log in, an online officer sends you whatever you are missing.
+
+## BiS lists (OXM.gg)
+
+Open `/sl bis`, paste an export from the OXM BiS Manager (`OXM:...`), press **Preview**, then **Save list**.
+
+- **Guild reference** lists (officers only) are what the bidding window shows for every item. **Share guild lists** sends them to guild members who are online.
+- **Personal** lists are yours alone. If an item is on yours, your bidding window says so and the Master Looter sees "BiS: Yes" next to your bid.
+
+BiS is information only. It never changes who wins.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/sl` | Standings |
+| `/sl ml` | Master Looter window |
+| `/sl add [item link or ID]` | Add an item to the loot queue by hand |
+| `/sl bis`, `/sl bis find [item]` | BiS Manager, or list the BiS lists an item is on |
+| `/sl ep <amount> <reason>`, `/sl cp <amount> <reason>` | Award EP or CP to your group |
+| `/sl adjust <name> <ep> <gp> <cp> <reason>` | Adjust one character |
+| `/sl decay` | Apply decay (10% by default) |
+| `/sl set`, `/sl price`, `/sl itemgp` | Settings and prices |
+| `/sl test` | Test mode: queue loot and run bidding outside a master-loot raid |
+| `/sl sync`, `/sl diag`, `/sl debug` | Sync now, client diagnostics, debug output |
+
+## In-game test checklist
+
+Report anything that fails along with the output of `/sl diag`, and install BugSack/BugGrabber so Lua errors are captured.
+
+**Solo**
+1. The addon loads with no Lua error and prints its version.
+2. `/sl diag`: your name (with surname) is right, your guild and rank index are shown, and "officer" is true for an officer.
+3. `/sl` opens; all four tabs open.
+4. Officer tab: award yourself 2400 EP and 100 CP. Standings update. `/reload`, and they are still there.
+5. `/sl test`, then `/sl add` with a shift-clicked epic. Start bidding: your bidding window opens. Submit Main Spec. Award: you are asked to confirm a manual hand-over, then GP is charged and the result is printed.
+6. History shows the award; reverse it with a reason.
+7. BiS Manager: paste the contents of `Tests/arms-oxm-v2.txt`, Preview, Save. `/sl bis find 12640` reports Warrior - Arms, and the tooltip for that item shows it.
+
+**Two guild members (one officer)**
+8. The officer's changes appear on the other character within a few seconds.
+9. Log the second character out, make a change, log them back in: they catch up.
+10. The non-officer cannot change points.
+
+**Party or raid with master loot**
+11. Loot a qualifying item (lower the threshold with `/sl set minQuality 2` if needed): the queue fills for the Master Looter only.
+12. Start bidding: every member's window opens; a class that cannot use the item has Main Spec and Off Spec greyed out.
+13. Bids arrive on the Master Looter's window only. Changing a bid replaces the old one.
+14. Award: the item lands in the winner's bags, raid chat announces it, and GP updates for everyone.
+
+## What is not built yet
+
+- Main/alt linking (each character has its own balance).
+- Attendance tracking and standby; EP is awarded by hand or from the boss-kill prompt.
+- Syncing settings and prices between officers. Each officer's own settings apply when they are Master Looter.
+- Removing a guild BiS list on other people's computers.
+- Export/backup, and ledger compaction (a brand-new install downloads the full history, which will get slow after many months).
+- Legendary, recipe and guild-bank allocation rules beyond editing the cost by hand.
+
+## Development
+
+```
+Core.lua        namespace, events, name handling
+Database.lua    SavedVariables (one section per guild)
+EPGP.lua        ledger and balances (no game API calls)
+Items.lua       prices and class eligibility
+BiS/            OXM export decoder and list index
+Group.lua       raid roster and loot authority
+Guild.lua       guild ranks and officer check
+Comms.lua       addon messages: chunking and a throttled queue
+Sync.lua        ledger replication over the guild channel
+Loot.lua        loot window, loot queue, master loot hand-over
+Session.lua     bidding sessions
+UI/             bidding window, Master Looter window, main window
+```
+
+Tests simulate several clients on one fake network. They need Lua 5.1:
+
+```sh
+lua Tests/run.lua          # with a Lua 5.1 interpreter
+python Tests/run.py        # or: pip install lupa
+```
