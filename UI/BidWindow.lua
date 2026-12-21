@@ -46,7 +46,7 @@ local function setCp(value)
 end
 
 local function build()
-    local f = W.Window("SynisterLootBidWindow", nil, 420, 664, false, { "LEFT", "LEFT", 40, 40 }, "DIALOG")
+    local f = W.Window("SynisterLootBidWindow", nil, 420, 616, false, { "LEFT", "LEFT", 40, 40 }, "DIALOG")
     frame = f
 
     -- Countdown
@@ -101,25 +101,26 @@ local function build()
         f.options[key] = card
     end
 
-    -- Cosmetic bid stepper (only while Cosmetic is selected)
-    local cp = W.Box(f, 392, 40, 14, -506, C.card, C.line)
-    cp.text = W.Label(cp, "", 12, -13, 220, "muted")
-    cp.up = W.Button(cp, "+", 32, 348, -6, function()
+    -- Cosmetic bid stepper: sits on the right of the Cosmetic card while Cosmetic is selected
+    local cp = CreateFrame("Frame", nil, f.options.COS)
+    cp:SetSize(144, 28)
+    cp:SetPoint("RIGHT", f.options.COS, "RIGHT", -9, 0)
+    cp.up = W.Button(cp, "+", 30, 114, 0, function()
         local _, step = cpLimits()
         setCp(cpBid + step)
         Bid:Refresh()
     end)
-    cp.value = W.Label(cp, "", 276, -11, 68, "num")
+    cp.value = W.Label(cp, "", 32, -5, 80, "num")
     cp.value:SetJustifyH("CENTER")
-    cp.down = W.Button(cp, "-", 32, 240, -6, function()
+    cp.down = W.Button(cp, "-", 30, 0, 0, function()
         local _, step = cpLimits()
         setCp(cpBid - step)
         Bid:Refresh()
     end)
     f.cp = cp
 
-    f.result = W.Label(f, "", 14, -556, 392, "muted")
-    f.submit = W.Button(f, "Submit response", 392, 14, -580, function()
+    f.result = W.Label(f, "", 14, -510, 392, "muted")
+    f.submit = W.Button(f, "Submit response", 392, 14, -534, function()
         if not choice then return end
         local ok, why = SL.Session:Submit(choice, choice == "COS" and cpBid or 0)
         if not ok then
@@ -127,7 +128,7 @@ local function build()
             W.Colour(f.result, C.red)
         end
     end, "primary", 40)
-    f.foot = W.Label(f, "Your bid is private and visible only to the Master Looter.", 14, -632, 392, "small")
+    f.foot = W.Label(f, "Your bid is private and visible only to the Master Looter.", 14, -586, 392, "small")
     f.foot:SetJustifyH("CENTER")
 
     local elapsed, slow = 0, 0
@@ -249,7 +250,8 @@ function Bid:Refresh()
     end
 
     if choice == "COS" and open then
-        f.cp.text:SetText("Your Cosmetic bid" .. DOT .. "min " .. minCp .. ", steps of " .. step)
+        f.options.COS.sub:SetText("Your bid" .. DOT .. "min " .. minCp .. ", steps of " .. step)
+        f.options.COS.cost:SetText("")
         f.cp.value:SetText(cpBid .. " CP")
         f.cp:Show()
     else
