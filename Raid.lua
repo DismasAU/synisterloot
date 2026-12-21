@@ -77,6 +77,27 @@ local function whisper(target, text)
     if send then pcall(send, "[Synister Loot] " .. text, "WHISPER", nil, target) end
 end
 
+-- A guild member whispers "epgp" to any officer running the addon and is whispered
+-- their own figures back. An alt is answered with its main's figures.
+local lastPoints = {}
+function Raid:OnPointsWhisper(text, rawSender)
+    if SL.IsSecret(text, rawSender) or type(text) ~= "string" or type(rawSender) ~= "string" then return end
+    local word = text:lower():gsub("^[%s!]+", ""):gsub("%s+$", "")
+    if word ~= "epgp" then return end
+    if not SL.Guild:CanWrite() then return end
+    local now = GetTime()
+    if lastPoints[rawSender] and now - lastPoints[rawSender] < 5 then return end
+    lastPoints[rawSender] = now
+    local name = SL.Resolve(rawSender) or SL.StripRealm(rawSender)
+    name = name and (SL.MatchName(name, SL.Guild.ranks) or SL.MatchName(name, SL.db.members)
+        or SL.MatchName(name, SL.db.links))
+    if not name then return whisper(rawSender, "Only guild members have EPGP standings.") end
+    local ep, total, pr = SL.epgp:Get(name)
+    local main = SL.epgp:Main(name)
+    whisper(rawSender, ("%sEP %d, GP %d, PR %.3f"):format(
+        main ~= name and (main .. ": ") or "", ep, total, pr))
+end
+
 -- A guild member whispers "standby" (or "standby off") to the officer tracking the raid.
 function Raid:OnWhisper(text, rawSender)
     if SL.IsSecret(text, rawSender) or type(text) ~= "string" or type(rawSender) ~= "string" then return end
@@ -219,7 +240,10 @@ function Raid:OnLogin()
         SL.db.standby = {}
         SL.Print("The raid you started earlier was closed automatically.")
     end
-    SL:On("CHAT_MSG_WHISPER", function(text, sender) Raid:OnWhisper(text, sender) end)
+    SL:On("CHAT_MSG_WHISPER", function(text, sender)
+        Raid:OnWhisper(text, sender)
+        Raid:OnPointsWhisper(text, sender)
+    end)
     SL:On("GROUP_ROSTER_UPDATE", function()
         if Raid.other and not SL.Group:InGroup() then
             Raid.other = nil

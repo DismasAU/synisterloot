@@ -130,6 +130,10 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 13. Bids arrive on the Master Looter's window only. Changing a bid replaces the old one.
 14. Award: the item lands in the winner's bags, raid chat announces it, and GP updates for everyone.
 
+## Checking your own points by whisper
+
+Whisper `epgp` to any officer or the guild master who is online with the addon and you are whispered back your EP, GP and PR. You do not need the addon yourself. An alt gets its main's figures.
+
 ## Wiping history
 
 **Wipe history** on the Settings tab (or `/sl wipe keep`) deletes every record in History for the whole guild and keeps current standings as one carried-over record. `/sl wipe all` also resets everyone's EP, GP and CP to zero. Only the guild master can do it. Loot history and attendance are read from the same records, so they are erased too. Every client drops the old records when it next meets an officer who has the wipe, and refuses them afterwards, so a backup taken before a wipe cannot restore them. Take a full backup first if you might want the old records for reference.
