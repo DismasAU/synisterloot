@@ -29,7 +29,7 @@ function Sync:Hello(force)
     end
     lastHello = now
     SL.Comms:Send("GUILD", nil, "HELLO", SL.PROTOCOL, SL.version, SL.EPGP.EncodeVector(SL.db.vector),
-        SL.Config:Digest())
+        SL.Config:Digest(), SL.BiSSync:Digest())
 end
 
 local function broadcast(tx)
@@ -71,6 +71,7 @@ local function onHello(fields, sender)
         return
     end
     SL.Config:PeerDigest(sender, fields[4])
+    SL.BiSSync:PeerDigest(sender, fields[5])
     local theirs = SL.EPGP.DecodeVector(fields[3])
     local mine = SL.db.vector
     local behind, planned = false, false

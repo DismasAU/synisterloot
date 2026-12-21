@@ -155,6 +155,62 @@ test("BiS: officers share guild lists, members cannot", function()
     eq(A.bis:List()[1].scope, "guild")
 end)
 
+test("BiS sync: late joiners catch up, removals reach the guild, members cannot remove", function()
+    local key = D.bis:List()[1].listKey
+    local function guildLists(client)
+        local n = 0
+        for _, list in ipairs(client.bis:List()) do
+            if list.scope == "guild" then n = n + 1 end
+        end
+        return n
+    end
+    -- Someone who was offline gets the guild list at login, without anyone pressing Share.
+    ala.online = false
+    local fresh = H.newClient("Ala Tar", "MAGE")
+    H.advance(60)
+    local F = fresh.SL
+    eq(guildLists(F), 1, "a fresh install receives the guild list")
+    eq(F.BiSSync:Digest(), D.BiSSync:Digest(), "digests agree once settled")
+
+    -- A member cannot remove it, locally through sync or over the wire.
+    eq((T.BiSSync:Remove(key)), false)
+    T.Comms:Send("GUILD", nil, "BISDEL", "WARRIOR:1:" .. ("arms"):gsub(".", function(c)
+        return string.format("%02x", c:byte()) end), thorn.env.time() + 10)
+    H.advance(10)
+    eq(guildLists(D), 1, "a member's removal is ignored")
+    eq(guildLists(F), 1)
+
+    -- An officer's removal reaches everyone online, and later whoever was offline.
+    fresh.online = false
+    assert(D.BiSSync:Remove(key))
+    H.advance(10)
+    eq(guildLists(D), 0)
+    eq(guildLists(T), 0, "the removal reached an online member")
+    fresh.online = true
+    F.Sync:Hello(true)
+    H.advance(60)
+    eq(guildLists(F), 0, "the removal reached someone who was offline")
+
+    -- An old copy cannot bring it back; publishing it again does.
+    T.Comms:Send("GUILD", nil, "BIS", fixture, 5)
+    D.Comms:Send("GUILD", nil, "BIS", fixture, 5)
+    H.advance(10)
+    eq(guildLists(T), 0, "an older copy does not undo a removal")
+    assert(D.bis:Import(fixture, "guild", nil, false, D.me, 1))
+    assert(D.BiSSync:Publish(D.bis:List()[1].listKey))
+    H.advance(10)
+    eq(guildLists(T), 1, "publishing again restores the list")
+    eq(guildLists(F), 1)
+    fresh.online = false
+    ala.online = true
+    -- The two "Ala Tar" clients share a name, so wait out the officer's do-not-repeat window.
+    H.advance(700)
+    A.Sync:Hello(true)
+    H.advance(60)
+    eq(guildLists(A), 1, "a member holding an old copy is brought up to date")
+    eq(A.BiSSync:Digest(), D.BiSSync:Digest())
+end)
+
 test("officer awards replicate to the guild (chunked message)", function()
     local names = {}
     for i = 1, 40 do names[i] = "Raider Number" .. i end

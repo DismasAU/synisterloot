@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 0.5.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 0.6.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 ## Install
 
@@ -51,7 +51,7 @@ Guild rules and prices are shared the same way. When an officer changes one, eve
 
 ## BiS lists (OXM.gg)
 
-Open `/sl bis`, paste an export from the OXM BiS Manager (`OXM:...`), press **Preview**, then **Save list**.
+Open `/sl bis` and paste an export from the OXM BiS Manager (`OXM:...`). It is checked as soon as you paste it; then choose Guild or Personal and press **Approve and sync**.
 
 - **Guild reference** lists (officers only) are what the bidding window shows for every item. **Share guild lists** sends them to guild members who are online.
 - **Personal** lists are yours alone. If an item is on yours, your bidding window says so and the Master Looter sees "BiS: Yes" next to your bid.
@@ -84,7 +84,7 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 4. Raid tab: award yourself 2400 EP and 100 CP. Standings update. `/reload`, and they are still there.
 5. `/sl test`, then `/sl add` with a shift-clicked epic. Start bidding: your bidding window opens. Submit Main Spec. Award: you are asked to confirm a manual hand-over, then GP is charged and the result is printed.
 6. History shows the award; reverse it with a reason.
-7. BiS Manager: paste the contents of `Tests/arms-oxm-v2.txt`, Preview, Save. `/sl bis find 12640` reports Warrior - Arms, and the tooltip for that item shows it.
+7. BiS Manager: paste the contents of `Tests/arms-oxm-v2.txt` and approve it. `/sl bis find 12640` reports Warrior - Arms, and the tooltip for that item shows it.
 
 **Two guild members (one officer)**
 8. The officer's changes appear on the other character within a few seconds.
@@ -101,7 +101,6 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 
 - Main/alt linking (each character has its own balance).
 - Attendance tracking and standby; EP is awarded by hand or from the boss-kill prompt.
-- Removing a guild BiS list on other people's computers.
 - Export/backup, and ledger compaction (a brand-new install downloads the full history, which will get slow after many months).
 - Legendary, recipe and guild-bank allocation rules beyond editing the cost by hand.
 

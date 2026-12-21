@@ -255,8 +255,8 @@ function Panel:Build(parent)
         if not result then return say(safe(state), C.red) end
         local shared = ""
         if scope == "guild" and SL.Guild:CanWrite() then
-            SL.Comms:Send("GUILD", nil, "BIS", result.source)
-            shared = " and sent to online guild members"
+            SL.BiSSync:Publish(result.listKey)
+            shared = " and shared with the guild"
         end
         invalidate("Saved " .. pretty(result.wowClass) .. DOT .. safe(result.spec) .. shared .. ".", C.green)
         SL:Fire("BIS")
@@ -292,11 +292,17 @@ function Panel:Build(parent)
             removeBtn:SetText("Confirm remove")
             return
         end
-        SL.bis:Remove(d.listKey)
+        local guildList = d.scope == "guild"
+        if guildList then
+            local ok, why = SL.BiSSync:Remove(d.listKey)
+            if not ok then return say(why, C.red) end
+        else
+            SL.bis:Remove(d.listKey)
+        end
         removeKey, selected = nil, nil
         removeBtn:SetText("Remove")
         refresh()
-        say("List removed from this computer.")
+        say(guildList and "List removed for the whole guild." or "Personal list removed.")
     end, "ghost")
     W.Button(f, "Share all guild lists", 170, 738, -456, function()
         local sent, why = Panel:Share()
@@ -318,28 +324,7 @@ end
 
 -- Officers push their guild reference lists to everyone online in the guild.
 function Panel:Share()
-    if not SL.bis then return nil, "BiS database unavailable." end
-    if not SL.Guild:CanWrite() then return nil, "Only officers can share guild reference lists." end
-    local sent = 0
-    for _, d in ipairs(SL.bis:List()) do
-        if d.scope == "guild" then
-            SL.Comms:Send("GUILD", nil, "BIS", d.source)
-            sent = sent + 1
-        end
-    end
-    if sent == 0 then return nil, "There are no guild reference lists to share." end
-    return sent
-end
-
-local function onBis(fields, sender)
-    if sender == SL.me or not SL.bis then return end
-    if not SL.Guild:IsOfficer(sender) then return end
-    local result, status = SL.bis:Import(fields[1], "guild", nil, true, sender, time())
-    if result and status ~= "unchanged" then
-        SL.Print(string.format("BiS list received from %s: %s - %s (phase %d).", sender,
-            safe(result.wowClass), safe(result.spec), result.phase))
-        SL:Fire("BIS")
-    end
+    return SL.BiSSync:ShareAll()
 end
 
 local function hookTooltip()
@@ -361,6 +346,5 @@ local function hookTooltip()
 end
 
 function Panel:OnInit()
-    SL.Comms:Register("BIS", onBis)
     Panel.tooltipHooked = hookTooltip()
 end

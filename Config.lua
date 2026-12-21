@@ -214,9 +214,11 @@ function Config:PeerDigest(sender, digest)
         answered[sender] = nil
         return
     end
-    -- Same difference as last time: this peer holds something we cannot replace. Stay quiet.
-    if answered[sender] == digest then return end
-    answered[sender] = digest
+    -- Same difference as a moment ago: this peer holds something we cannot replace. Stay quiet
+    -- for a while instead of answering every HELLO.
+    local last = answered[sender]
+    if last and last.digest == digest and GetTime() - last.at < 600 then return end
+    answered[sender] = { digest = digest, at = GetTime() }
     if not fullQueued then
         fullQueued, fullCancelled = true, false
         SL.After(1 + math.random() * 3, pushAll)
