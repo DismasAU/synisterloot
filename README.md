@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 0.6.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 0.7.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 ## Install
 
@@ -48,6 +48,12 @@ Default GP prices: armour, rings, necks, cloaks and ranged 100; shields and off-
 Guild members at or above the officer rank (`/sl set officerRank`, default 1, where 0 is the guild master). Every client checks the sender of a change against the guild roster and ignores changes from anyone else. Standings are shared over the guild addon channel: when you log in, an online officer sends you whatever you are missing.
 
 Guild rules and prices are shared the same way. When an officer changes one, everyone online receives it, and anyone who logs in later gets it from an online officer. Each setting keeps the time it was changed, so if two officers change the same one, the newer change wins. The officer rank itself is only shared when the guild master sets it. Test mode and the BiS phase filter stay on the computer they were set on.
+
+## Raid tracking
+
+On the Raid tab an officer presses **Start raid**. The group gets the raid-start EP once, and from then on every boss kill awards the boss-kill EP to everyone in the group, with a line in raid chat. **End raid** stops it. Both amounts are on the Settings tab; set either to 0 to turn it off.
+
+Only the officer who started the raid pays out, so a kill is never awarded twice, and another officer's Start button reports who is already tracking. Wipes are not awarded automatically. With no raid being tracked, the Master Looter is asked after each kill instead, as before. `/sl raid start` and `/sl raid end` do the same from chat.
 
 ## BiS lists (OXM.gg)
 

@@ -236,7 +236,31 @@ local function buildRaid(p)
         return box
     end
 
-    local a = section("Award to everyone in your group", "Use after a boss kill, a wipe, or for attendance.", 0)
+    -- Raid tracking
+    local t = section("Raid tracking", "", 0)
+    t:SetHeight(76)
+    p.raidText = t.detail
+    p.raidText:SetWidth(690)
+    p.raidButton = W.Button(t, "Start raid", 180, PW - 194, -24, function()
+        if not guard() then return end
+        if SL.Raid:Active() then
+            SL.Confirm("End the raid? Boss kills will stop awarding EP.", function()
+                local ok, err = SL.Raid:End()
+                say(ok and "Raid ended." or err)
+            end)
+            return
+        end
+        local bonus, size = SL.Raid:StartPlan()
+        SL.Confirm(string.format("Start the raid?%s Every boss kill then awards %d EP automatically.",
+            bonus > 0 and string.format(" %d attendance EP goes to the %d group member(s) now.", bonus, size) or "",
+            SL.settings.epBoss or 0), function()
+            local ok, err = SL.Raid:Start()
+            say(ok and "Raid started. Boss kills now award EP on their own." or err)
+        end)
+    end, "primary")
+    SL:Listen("RAID", function() if p.refresh and p:IsShown() then p.refresh() end end)
+
+    local a = section("Award to everyone in your group", "For anything the tracker does not cover: a wipe, standby, a bonus.", -88)
     W.Label(a, "EP", 14, -72, 24, "muted")
     local ep = W.Edit(a, 70, 38, -65, true)
     W.Label(a, "CP", 124, -72, 24, "muted")
@@ -256,7 +280,7 @@ local function buildRaid(p)
     end, "primary")
 
     local b = section("Adjust one character", "Use negative numbers to subtract. Every adjustment is recorded with its reason.",
-        -120)
+        -208)
     W.Label(b, "Name", 14, -72, 40, "muted")
     local name = W.Edit(b, 150, 52, -65)
     W.Label(b, "EP", 214, -72, 24, "muted")
@@ -280,7 +304,7 @@ local function buildRaid(p)
         say(ok and ("Adjusted " .. who .. (known and "." or " (new member record created).")) or err)
     end)
 
-    local d = section("Decay", "", -240)
+    local d = section("Decay", "", -328)
     d:SetHeight(76)
     p.decayText = d.detail
     p.decayText:SetWidth(600)
@@ -294,11 +318,25 @@ local function buildRaid(p)
         end)
     end)
 
-    local l = section("Loot", "Bidding and awards happen in the Master Looter window.", -328)
-    l:SetHeight(92)
-    W.Button(l, "Open Master Looter window", 220, 14, -54, function() SL.MasterWindow:Show() end)
 
     p.refresh = function()
+        local raid = SL.Raid:Active()
+        if raid then
+            p.raidText:SetText(string.format("Tracking since %s%s%d boss kill(s)%s%d EP awarded. Each kill awards %d EP.",
+                date and date("%H:%M", raid.start) or "?", DOT, raid.kills, DOT, raid.ep, SL.settings.epBoss or 0))
+            W.Colour(p.raidText, C.green)
+            p.raidButton:SetText("End raid")
+        elseif SL.Raid.other then
+            p.raidText:SetText(SL.Raid.other .. " is tracking this raid. Boss kills award EP from their client.")
+            W.Colour(p.raidText, C.gold)
+            p.raidButton:SetText("Start raid")
+        else
+            p.raidText:SetText(string.format(
+                "Start when the raid begins: %d attendance EP to the group, then %d EP for every boss kill, automatically.",
+                SL.settings.epAttendance or 0, SL.settings.epBoss or 0))
+            W.Colour(p.raidText, C.muted)
+            p.raidButton:SetText("Start raid")
+        end
         p.decayText:SetText(string.format("%d%% of EP%s. Base GP is never decayed.", SL.settings.decayPercent or 0,
             SL.settings.decayGP and " and gear GP" or ""))
         if ep:GetText() == "" then ep:SetText(tostring(SL.settings.epAttendance or 100)) end
@@ -318,8 +356,8 @@ local RULES = {
     { "Decay", "decayPercent", "percent", 0, 100 },
     { "Cosmetic minimum bid", "cpMinBid", "CP", 0, 1000000, true },
     { "Cosmetic bid step", "cpIncrement", "CP", 1, 1000000, true },
-    { "Attendance EP", "epAttendance", "EP", 0, 1000000, true },
-    { "Boss kill EP", "epBoss", "EP", 0, 1000000, true },
+    { "Raid start EP", "epAttendance", "to the group at raid start", 0, 1000000, true },
+    { "Boss kill EP", "epBoss", "to the group per boss", 0, 1000000, true },
     { "Loot quality queued", "minQuality", "3 = rare, 4 = epic", 0, 5, true },
 }
 

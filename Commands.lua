@@ -13,6 +13,7 @@ local HELP = {
     "/sl - open standings",
     "/sl ml - open the Master Looter window",
     "/sl add [item link or ID] - add an item to the loot queue",
+    "/sl raid start | end - track a raid: boss kills award EP automatically",
     "/sl bis - open the BiS Manager   /sl bis find [item] - list BiS matches",
     "/sl ep <amount> <reason> - award EP to your group (officers)",
     "/sl cp <amount> <reason> - award Cosmetic Points to your group (officers)",
@@ -118,6 +119,18 @@ local function handle(msg)
         local link = rest:match("(|c.-|h|r)")
         SL.Loot:Add(itemID, link)
         SL.MasterWindow:Show()
+    elseif cmd == "raid" then
+        local ok, err
+        if rest == "start" then
+            ok, err = SL.Raid:Start()
+        elseif rest == "end" or rest == "stop" then
+            ok, err = SL.Raid:End()
+        else
+            local r = SL.Raid:Active()
+            return SL.Print(r and string.format("Tracking a raid: %d boss kill(s), %d EP awarded. /sl raid end to finish.",
+                r.kills, r.ep) or "No raid is being tracked. /sl raid start to begin.")
+        end
+        if not ok then SL.Print(err) end
     elseif cmd == "bis" then
         local query = rest:match("^find%s+(.+)$")
         if query then

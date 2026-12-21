@@ -439,7 +439,7 @@ test("every window builds and refreshes; slash commands run", function()
         H.advance(1)
         D.Loot:Remove(entry)
         for _, cmd in ipairs({ "", "help", "ml", "add 1002", "bis", "bis find 12640", "set", "set bidDuration 45",
-            "price", "price TRINKET 175", "itemgp 1002 300", "ep 10 test", "cp 5 test", "adjust Thorn Wick 1 2 3 note",
+            "raid", "price", "price TRINKET 175", "itemgp 1002 300", "ep 10 test", "cp 5 test", "adjust Thorn Wick 1 2 3 note",
             "decay", "sync", "rebuild", "diag", "test", "test", "debug", "debug", "nonsense" }) do
             client.env.SlashCmdList.SYNISTERLOOT(cmd)
         end
@@ -500,6 +500,34 @@ test("settings sync: officers only, newest wins, late joiners catch up", functio
     assert(D.Config:Set("announce", true))
     H.advance(5)
     eq(T.settings.osMult, 0.5)
+end)
+
+test("raid tracking: start awards attendance, boss kills award EP once, end stops it", function()
+    local before = (D.epgp:Get("Thorn Wick"))
+    eq((T.Raid:Start()), false, "a member cannot start a raid")
+    assert(D.Raid:Start())
+    eq((D.Raid:Start()), false, "a raid cannot be started twice")
+    H.advance(5)
+    eq((D.epgp:Get("Thorn Wick")), before + D.settings.epAttendance, "attendance EP at the start")
+    dray.fire("ENCOUNTER_END", 1, "Test Boss", 1, 40, 0)
+    eq((D.epgp:Get("Thorn Wick")), before + D.settings.epAttendance, "a wipe awards nothing")
+    dray.fire("ENCOUNTER_END", 1, "Test Boss", 1, 40, 1)
+    dray.fire("ENCOUNTER_END", 1, "Test Boss", 1, 40, 1)
+    thorn.fire("ENCOUNTER_END", 1, "Test Boss", 1, 40, 1)
+    H.advance(10)
+    local expected = before + D.settings.epAttendance + D.settings.epBoss
+    eq((D.epgp:Get("Thorn Wick")), expected, "one award per kill, from the tracker only")
+    eq((T.epgp:Get("Thorn Wick")), expected, "the award reaches the raid")
+    eq(D.Raid:Active().kills, 1)
+    assert(D.Raid:End())
+    -- With no raid tracked the Master Looter is asked instead; here they decline.
+    dray.autoConfirm = false
+    local asked = #dray.popups
+    dray.fire("ENCOUNTER_END", 2, "Second Boss", 1, 40, 1)
+    H.advance(5)
+    dray.autoConfirm = true
+    eq(#dray.popups, asked + 1, "the boss-kill question comes back once tracking stops")
+    eq((D.epgp:Get("Thorn Wick")), expected, "nothing is awarded automatically after the raid ends")
 end)
 
 print(string.format("\n%d tests passed.", passed))

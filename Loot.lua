@@ -154,7 +154,13 @@ function L:OnLogin()
     end)
     SL:On("ENCOUNTER_END", function(_, name, _, _, success)
         if SL.IsSecret(name, success) then return end
-        if not (success == 1 or success == true) or not IsInRaid() then return end
+        if not (success == 1 or success == true) then return end
+        -- A raid being tracked pays out by itself; otherwise the Master Looter is asked.
+        if SL.Raid:Active() then
+            SL.Raid:BossKilled(name)
+            return
+        end
+        if not IsInRaid() then return end
         if not SL.settings.bossPrompt or not SL.Guild:CanWrite() then return end
         if not SL.Group:IsLootAuthority(SL.me) then return end
         local amount = SL.settings.epBoss or 0
