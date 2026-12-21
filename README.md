@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 0.8.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 0.8.1, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 ## Install
 
@@ -55,7 +55,7 @@ On the Raid tab an officer presses **Start raid**. The group gets the raid-start
 
 Only the officer who started the raid pays out, so a kill is never awarded twice, and another officer's Start button reports who is already tracking. Wipes are not awarded automatically.
 
-**Standby:** on the same card, type a guild member's name and press **Add or remove** to put them on the standby list (`/sl standby <name>` does the same). People on it who are not in the raid group receive the standby share of the raid-start and boss-kill EP; the share is a percentage on the Settings tab, 100 by default. The list is kept on the tracking officer's computer and is cleared when the raid ends.
+**Standby:** on the same card, type a guild member's name and press **Add or remove** to put them on the standby list (`/sl standby <name>` does the same). People on it who are not in the raid group receive the standby share of the raid-start and boss-kill EP; the share is a percentage on the Settings tab, 100 by default. Guild members can also join by themselves: while a raid is being tracked, whispering `standby` to the officer who started it adds them, and `standby off` takes them off. The officer sees a chat line each time and can remove anyone; the Settings tab has a tick box to turn whispers off. The list is kept on the tracking officer's computer and is cleared when the raid ends.
 
  With no raid being tracked, the Master Looter is asked after each kill instead, as before. `/sl raid start` and `/sl raid end` do the same from chat.
 

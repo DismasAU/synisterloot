@@ -72,6 +72,50 @@ function Raid:ClearStandby()
     return true, "Standby list cleared."
 end
 
+local function whisper(target, text)
+    local send = (C_ChatInfo and C_ChatInfo.SendChatMessage) or SendChatMessage
+    if send then pcall(send, "[Synister Loot] " .. text, "WHISPER", nil, target) end
+end
+
+-- A guild member whispers "standby" (or "standby off") to the officer tracking the raid.
+function Raid:OnWhisper(text, rawSender)
+    if SL.IsSecret(text, rawSender) or type(text) ~= "string" or type(rawSender) ~= "string" then return end
+    local word = text:lower():gsub("^[%s!]+", ""):gsub("%s+$", ""):gsub("%s+", " ")
+    local leaving
+    if word == "standby" then
+        leaving = false
+    elseif word == "standby off" then
+        leaving = true
+    else
+        return
+    end
+    -- Only the officer who is tracking answers; everyone else stays silent.
+    if not self:Active() or not SL.Guild:CanWrite() then return end
+    if not SL.settings.standbyWhisper then
+        return whisper(rawSender, "Standby by whisper is turned off. Ask an officer to add you.")
+    end
+    local name = SL.Resolve(rawSender) or SL.StripRealm(rawSender)
+    name = name and SL.MatchName(name, SL.Guild.ranks)
+    if not name then return whisper(rawSender, "Only guild members can join standby.") end
+    local store = standbyStore()
+    if leaving then
+        if not store[name] then return whisper(rawSender, "You are not on standby.") end
+        store[name] = nil
+        whisper(rawSender, "You are off standby.")
+        SL.Print(name .. " left standby (whisper).")
+    elseif SL.Group.members[name] then
+        return whisper(rawSender, "You are in the raid group, so you already earn raid EP.")
+    elseif store[name] then
+        return whisper(rawSender, "You are already on standby.")
+    else
+        store[name] = time()
+        whisper(rawSender, string.format("You are on standby and earn %d%% of boss-kill EP. Whisper \"standby off\" to leave.",
+            SL.settings.standbyPercent or 0))
+        SL.Print(name .. " joined standby (whisper).")
+    end
+    SL:Fire("RAID")
+end
+
 -- Pay the standby share of an award to everyone on the list who is not in the group.
 -- Returns how many were paid.
 local function payStandby(amount, reason)
@@ -108,6 +152,9 @@ function Raid:Start()
     SL.Comms:Send("GROUP", nil, "RAID", "START")
     say(string.format("Raid started. Each boss kill awards %d EP%s", SL.settings.epBoss or 0,
         bonus > 0 and string.format("; %d EP awarded for being here at the start.", bonus) or "."))
+    if SL.settings.standbyWhisper then
+        say(string.format("Guild members not in the raid: whisper \"standby\" to %s to join the standby list.", SL.me))
+    end
     SL:Fire("RAID")
     return true
 end
@@ -169,6 +216,7 @@ function Raid:OnLogin()
         SL.db.standby = {}
         SL.Print("The raid you started earlier was closed automatically.")
     end
+    SL:On("CHAT_MSG_WHISPER", function(text, sender) Raid:OnWhisper(text, sender) end)
     SL:On("GROUP_ROSTER_UPDATE", function()
         if Raid.other and not SL.Group:InGroup() then
             Raid.other = nil

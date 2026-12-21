@@ -20,7 +20,7 @@ local RULES = {
     epAttendance = { "n", 0, 1000000, true }, epBoss = { "n", 0, 1000000, true },
     epWipe = { "n", 0, 1000000, true }, epStandby = { "n", 0, 1000000, true }, cpRaid = { "n", 0, 1000000, true },
     minQuality = { "n", 0, 5, true },
-    closeEarly = { "b" }, announce = { "b" }, strictEligibility = { "b" }, bossPrompt = { "b" }, decayGP = { "b" },
+    closeEarly = { "b" }, announce = { "b" }, strictEligibility = { "b" }, bossPrompt = { "b" }, decayGP = { "b" }, standbyWhisper = { "b" },
 }
 local PRICE = { "n", 0, 1000000, true }
 Config.RULES = RULES
