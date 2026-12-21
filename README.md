@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 1.0.0.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 1.0.1.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 ## Install
 
@@ -133,6 +133,10 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 ## Checking your own points by whisper
 
 Whisper `epgp` to any officer or the guild master who is online with the addon and you are whispered back your EP, GP and PR. You do not need the addon yourself. An alt gets its main's figures. Officers can turn this off on the Settings tab.
+
+## What members see
+
+Members get the Standings, Loot, Attendance, History, Alts and BiS tabs, read-only. The Raid and Settings tabs and every officer-only control are hidden from them. Without the Settings tab a member uses `/sl sync`, `/sl export`, `/sl test` and `/sl resetwindows`. An officer whose client does not recognise their rank can fix it with `/sl set officerRank <number>`.
 
 ## Wiping history
 

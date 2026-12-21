@@ -206,6 +206,16 @@ function Panel:Build(parent)
     ------------------------------------------------------------------ saved lists
     local COLS = { { 170 }, { 200 }, { 110 }, { 110 }, { 316 } }
     local function refresh()
+        -- Members only ever import personal lists, so the choice and the guild share button go.
+        local officer = SL.Guild:CanWrite()
+        if officer then
+            scopeCards.guild:Show()
+            f.shareAll:Show()
+        else
+            scopeCards.guild:Hide()
+            f.shareAll:Hide()
+            if scope == "guild" then pick("personal")() end
+        end
         rows = SL.bis and SL.bis:List() or {}
         f.list:SetData(rows)
         f.count:SetText("Saved lists" .. DOT .. #rows)
@@ -304,7 +314,7 @@ function Panel:Build(parent)
         refresh()
         say(guildList and "List removed for the whole guild." or "Personal list removed.")
     end, "ghost")
-    W.Button(f, "Share all guild lists", 170, 738, -456, function()
+    f.shareAll = W.Button(f, "Share all guild lists", 170, 738, -456, function()
         local sent, why = Panel:Share()
         if sent then
             say("Sending " .. sent .. " guild list(s) to online guild members.", C.green)

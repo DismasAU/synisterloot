@@ -73,9 +73,14 @@ end
 
 function Export:Show()
     if not frame then build() end
-    frame.restoreNote:SetText(SL.Guild:CanWrite() and "Officers: paste a backup above, then restore."
-        or "Only officers can restore a backup.")
-    if SL.Guild:CanWrite() then frame.restore:Enable() else frame.restore:Disable() end
+    frame.restoreNote:SetText("Officers: paste a backup above, then restore.")
+    if SL.Guild:CanWrite() then
+        frame.restore:Show()
+        frame.restoreNote:Show()
+    else
+        frame.restore:Hide()
+        frame.restoreNote:Hide()
+    end
     frame:Show()
     frame:Raise()
 end

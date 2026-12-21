@@ -404,6 +404,8 @@ test("every window builds and refreshes; slash commands run", function()
         for _, frame in ipairs(client.frames) do
             if frame.onCommit then boxes[#boxes + 1] = frame end
         end
+        if client ~= dray then eq(#boxes, 0, "members never get the Settings tab") end
+        if client == dray then
         eq(#boxes, 12 + #SL.Items.SLOT_ORDER, "one box per rule and per slot")
         local function typeInto(box, text)
             box:SetText(text)
@@ -424,6 +426,7 @@ test("every window builds and refreshes; slash commands run", function()
         eq(SL.Items.Price("INVTYPE_HEAD", nil, SL.settings), officer and 140 or 100, "slot prices are editable")
         typeInto(boxes[13], "100")
         eq(SL.settings.prices.INVTYPE_HEAD, nil, "a default price is not stored")
+        end
         SL.MasterWindow:Show()
         local entry = D.Loot:Add(12640)
         assert(D.Session:Start(entry, 100, false))
@@ -747,6 +750,24 @@ test("whispering epgp to an officer returns your figures", function()
     assert(D.Config:Set("epgpWhisper", true))
     dray.fire("CHAT_MSG_WHISPER", "epgp", "Stranger-TestRealm")
     assert(H.chat[#H.chat].text:find("Only guild members", 1, true))
+end)
+
+test("members do not get the Raid and Settings tabs", function()
+    T.MainWindow:Show("Settings")
+    eq(T.MainWindow:Current(), "Standings")
+    T.MainWindow:Show("Raid")
+    eq(T.MainWindow:Current(), "Standings")
+    for _, tab in ipairs({ "Loot", "Attendance", "History", "Alts", "BiS" }) do
+        T.MainWindow:Show(tab)
+        eq(T.MainWindow:Current(), tab)
+    end
+    T.ExportWindow:Show()
+    D.MainWindow:Show("Settings")
+    eq(D.MainWindow:Current(), "Settings")
+    D.MainWindow:Show("Raid")
+    eq(D.MainWindow:Current(), "Raid")
+    D.MainWindow:Show("Alts")
+    D.MainWindow:Show("BiS")
 end)
 
 print(string.format("\n%d tests passed.", passed))

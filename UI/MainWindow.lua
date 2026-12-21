@@ -20,7 +20,7 @@ local ORDER = { "Standings", "Loot", "Raid", "Attendance", "History", "Alts", "B
 local SUBTITLE = {
     Standings = "Fair loot. Rewarded effort. Guild progression.",
     Loot = "Loot awards",
-    Raid = "Raid points" .. DOT .. "officers only",
+    Raid = "Raid points",
     History = "Every change, newest first",
     Attendance = "Who was at which raid",
     Alts = "Mains and alts",
@@ -28,6 +28,13 @@ local SUBTITLE = {
     Settings = "Settings",
 }
 local ALIAS = { Officer = "Raid" }
+-- Tabs only officers get. Members never see them.
+local OFFICER_TABS = { Raid = true, Settings = true }
+local function allowed(name) return not OFFICER_TABS[name] or SL.Guild:CanWrite() end
+local function shown(widget, on)
+    if not widget then return end
+    if on then widget:Show() else widget:Hide() end
+end
 
 local STAND_COLS = { { 50, "RIGHT" }, { 230 }, { 140 }, { 138 }, { 90, "RIGHT" }, { 90, "RIGHT" }, { 90, "RIGHT" },
     { 80, "RIGHT" } }
@@ -147,6 +154,10 @@ local function buildLoot(p)
         end)
     p.foot = W.Label(p, "", 0, -472, PW, "muted")
     p.refresh = function()
+        local officer = SL.Guild:CanWrite()
+        shown(p.reasonLabel, officer)
+        shown(p.reason, officer)
+        shown(p.reverse, officer)
         local rows = {}
         for _, tx in ipairs(SL.epgp:History()) do
             if tx.k == "AWARD" and #rows < 400 then rows[#rows + 1] = tx end
@@ -197,7 +208,7 @@ local function buildHistory(p)
             c[5]:SetText(detail)
             if tx == selectedTx then row.selected:Show() else row.selected:Hide() end
         end)
-    W.Label(p, "Reason", 0, -452, 50, "muted")
+    p.reasonLabel = W.Label(p, "Reason", 0, -452, 50, "muted")
     p.reason = W.Edit(p, 380, 54, -445, false, "Why is this entry being reversed?")
     p.message = W.Label(p, "", 444, -452, 270, "muted")
     p.reverse = W.Button(p, "Reverse selected entry", 180, PW - 180, -445, function()
@@ -511,7 +522,7 @@ local function buildSettings(p)
     local sync = W.Box(p, 446, 122, 462, 0, C.card, C.line)
     W.Label(sync, "Sync", 14, -12, 300, "h2")
     p.syncText = W.Para(sync, "", 14, -34, 418)
-    W.Button(sync, "Wipe history", 110, 322, -82, function()
+    p.wipe = W.Button(sync, "Wipe history", 110, 322, -82, function()
         if not SL.Guild:IsMaster(SL.me) then return say("Only the guild master can wipe history.") end
         SL.Confirm("Delete every record in History for the whole guild? Loot history and attendance go with it. "
             .. "Current standings are kept. This cannot be undone.", function()
@@ -587,6 +598,7 @@ local function buildSettings(p)
             check:SetChecked(SL.settings[key] and true or false)
             if can or key == "testMode" then check:Enable() else check:Disable() end
         end
+        shown(p.wipe, SL.Guild:IsMaster(SL.me))
         p.fonts:SetChecked(W.PlainFonts())
         p.syncText:SetText(string.format("%d ledger entries%sguild: %s\nYou are %s.", SL.epgp:Count(), DOT,
             tostring(SL.guildKey), SL.Guild:CanWrite() and "an officer" or "a member (read only)"))
@@ -743,7 +755,8 @@ local function buildAlts(p)
                 if link.alt == picked then row.selected:Show() else row.selected:Hide() end
             end
         end)
-    W.Button(p, "Unlink selected", 150, 0, -442, function()
+    p.linkBox = box
+    p.unlink = W.Button(p, "Unlink selected", 150, 0, -442, function()
         if not picked then return say("Select a link in the list first.", true) end
         local ok, message = SL.Alts:Unlink(picked)
         if ok then picked = nil end
@@ -753,11 +766,17 @@ local function buildAlts(p)
     p.foot = W.Label(p, "", 0, -474, PW, "muted")
 
     p.refresh = function()
+        local officer = SL.Guild:CanWrite()
+        shown(p.linkBox, officer)
+        shown(p.unlink, officer)
+        -- Without the link box the list moves up to the top of the tab.
+        p.list:ClearAllPoints()
+        p.list:SetPoint("TOPLEFT", p, "TOPLEFT", 0, officer and -120 or 0)
         local rows = SL.Alts:List()
         p.list:SetData(rows)
         p.foot:SetText(string.format("%d alt(s) linked%s%s", #rows, DOT, SL.Guild:CanWrite()
             and "links are shared with the guild; unlinking leaves the points with the main"
-            or "only officers can link or unlink"))
+            or "alts share their main's points"))
     end
 end
 
@@ -799,6 +818,19 @@ end
 
 function Main:Refresh()
     if not frame or not frame:IsShown() then return end
+    if not allowed(current) then current = "Standings" end
+    local x = 14
+    for _, name in ipairs(ORDER) do
+        local tab = tabs[name]
+        if allowed(name) then
+            tab:ClearAllPoints()
+            tab:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -W.HEADER - 1)
+            tab:Show()
+            x = x + (tab:GetWidth() or 90) + 4
+        else
+            tab:Hide()
+        end
+    end
     for name, tab in pairs(tabs) do tab:SetSelected(name == current) end
     frame:SetSubtitle(SUBTITLE[current])
     if SL.Comms.Pending and SL.Comms:Pending() > 0 then
@@ -827,6 +859,8 @@ function Main:Show(tab)
     frame:Show()
     self:Refresh()
 end
+
+function Main:Current() return current end
 
 function Main:Toggle()
     if frame and frame:IsShown() then frame:Hide() else self:Show() end
