@@ -126,7 +126,9 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 
 ## What is not built yet
 
-- Attendance tracking and standby; EP is awarded by hand or from the boss-kill prompt.
+- Attendance history per raid (who was present for which kill, as a report).
+- Automatic EP for wipes.
+- Compacting the record history once it grows large.
 - Legendary, recipe and guild-bank allocation rules beyond editing the cost by hand.
 
 ## Development
