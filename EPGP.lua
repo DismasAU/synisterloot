@@ -100,6 +100,14 @@ end
 
 -- Stores and applies a transaction. Returns "new", "dup" or "conflict".
 function E:Receive(tx)
+    -- Records from before a history wipe never come back.
+    local store = self.store
+    if store.dead and store.dead[tx.a] then return "old" end
+    if tx.t < (store.epoch or 0) then
+        store.dead = store.dead or {}
+        store.dead[tx.a] = true
+        return "old"
+    end
     local list = self.store.txs[tx.a]
     if not list then
         list = {}
@@ -134,7 +142,7 @@ function E:Commit(kind, deltas, meta)
     local seq = (self.store.vector[self.author] or 0) + 1
     while list[seq] do seq = seq + 1 end
     local tx = {
-        a = self.author, s = seq, t = meta.t or now(), k = kind,
+        a = self.author, s = seq, t = math.max(meta.t or now(), self.store.epoch or 0), k = kind,
         by = SL.Clean(meta.by or "", 64), r = SL.Clean(meta.r or "", 120),
         i = meta.i, b = meta.b, ref = meta.ref, d = clean,
     }
@@ -209,6 +217,31 @@ function E:Reverse(author, seq, by, reason)
         deltas[#deltas + 1] = { n = d.n, ep = -(d.ep or 0), gp = -(d.gp or 0), cp = -(d.cp or 0) }
     end
     return self:Commit("REV", deltas, { r = reason, by = by, ref = id, i = tx.i, b = tx.b })
+end
+
+-- Drops every record made before `epoch` and all balances built from them. A whole
+-- author stream goes if any part of it is older, so no stream is left with a gap.
+function E:Wipe(epoch)
+    local store = self.store
+    store.dead = store.dead or {}
+    local dropped = 0
+    for author, list in pairs(store.txs) do
+        local keep, count = true, 0
+        for _, tx in pairs(list) do
+            count = count + 1
+            if tx.t < epoch then keep = false end
+        end
+        if not keep or count == 0 then
+            store.dead[author] = true
+            store.txs[author] = nil
+            store.vector[author] = nil
+            dropped = dropped + count
+        end
+    end
+    store.epoch = epoch
+    for name in pairs(store.members) do store.members[name] = nil end
+    self:Rebuild()
+    return dropped
 end
 
 -- Recomputes every balance from the ledger.

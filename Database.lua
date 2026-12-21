@@ -66,6 +66,15 @@ function DB.Init()
     DB.root = root
 end
 
+-- The name this client signs its records with. It changes after a history wipe, so
+-- new records never collide with wiped ones other clients may still hold.
+function DB.Author()
+    local author = (SL.CleanName(SL.me or "") or "Unknown") .. "#" .. DB.root.installId
+    local epoch = SL.db and SL.db.epoch
+    if epoch and epoch > 0 then author = author .. "." .. epoch end
+    return author
+end
+
 function DB.Select(guildKey)
     guildKey = guildKey or NO_GUILD
     local root = DB.root
@@ -85,9 +94,8 @@ function DB.Select(guildKey)
     SL.guildKey = guildKey
     SL.db = g
     SL.settings = g.settings
-    local author = (SL.CleanName(SL.me or "") or "Unknown") .. "#" .. root.installId
     g.links = g.links or {}
-    SL.epgp = SL.EPGP.New(g, g.settings, author)
+    SL.epgp = SL.EPGP.New(g, g.settings, DB.Author())
     SL.epgp.mainOf = function(name) return SL.Alts and SL.Alts:Main(name) or name end
     local bis, err = SL.BiS.New(g.bis)
     if not bis then

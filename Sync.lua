@@ -29,7 +29,75 @@ function Sync:Hello(force)
     end
     lastHello = now
     SL.Comms:Send("GUILD", nil, "HELLO", SL.PROTOCOL, SL.version, SL.EPGP.EncodeVector(SL.db.vector),
-        SL.Config:Digest(), SL.BiSSync:Digest())
+        SL.Config:Digest(), SL.BiSSync:Digest(), SL.db.epoch or 0)
+end
+
+----------------------------------------------------------------------
+-- History wipe. An officer picks a moment (the epoch); every client drops all
+-- records older than it and refuses them from then on. HELLO carries the epoch,
+-- so anyone who was offline learns of it from the next officer they meet.
+----------------------------------------------------------------------
+local function serverTime()
+    return (GetServerTime and GetServerTime()) or time()
+end
+
+local function adopt(epoch, by)
+    local dropped = SL.epgp:Wipe(epoch)
+    SL.db.epochBy = by
+    SL.epgp.author = SL.DB.Author()
+    recentlySeen = {}
+    pushPlanned = {}
+    SL:Fire("STANDINGS")
+    return dropped
+end
+
+local lastWipeSent = -1000
+local function sendWipe(force)
+    local now = GetTime()
+    if not force and now - lastWipeSent < 30 then return end
+    lastWipeSent = now
+    SL.Comms:Send("GUILD", nil, "WIPE", SL.db.epoch or 0)
+end
+
+local function peerEpoch(sender, raw)
+    local epoch = tonumber(raw) or 0
+    local mine = SL.db.epoch or 0
+    if epoch > mine then
+        if epoch > serverTime() + 3600 or not SL.Guild:IsOfficer(sender) then return end
+        local dropped = adopt(epoch, sender)
+        SL.Print(sender .. " wiped the points history. " .. dropped .. " record(s) removed here.")
+    elseif epoch < mine and SL.Guild:CanWrite() then
+        sendWipe()
+    end
+end
+
+-- keep = true carries everyone's current EP, GP and CP over as one new record.
+function Sync:Wipe(keep)
+    if not SL.Guild:CanWrite() then return nil, "Officers only." end
+    local carried = {}
+    if keep then
+        for name, m in pairs(SL.db.members) do
+            if m.ep ~= 0 or m.gp ~= 0 or m.cp ~= 0 then
+                carried[#carried + 1] = { n = name, ep = m.ep, gp = m.gp, cp = m.cp }
+            end
+        end
+        table.sort(carried, function(a, b) return a.n < b.n end)
+    end
+    local epoch = math.max(serverTime(), (SL.db.epoch or 0) + 1)
+    local dropped = adopt(epoch, SL.me)
+    sendWipe(true)
+    for from = 1, #carried, 500 do
+        local part = {}
+        for i = from, math.min(from + 499, #carried) do part[#part + 1] = carried[i] end
+        SL.epgp:Commit("ADJ", part, { r = "Standings carried over after history wipe", by = SL.me, t = epoch })
+    end
+    SL:Fire("STANDINGS")
+    return dropped, #carried
+end
+
+local function onWipe(fields, sender)
+    if sender == SL.me then return end
+    peerEpoch(sender, fields[1])
 end
 
 local function broadcast(tx)
@@ -70,13 +138,15 @@ local function onHello(fields, sender)
         end
         return
     end
+    peerEpoch(sender, fields[6])
     SL.Config:PeerDigest(sender, fields[4])
     SL.BiSSync:PeerDigest(sender, fields[5])
     local theirs = SL.EPGP.DecodeVector(fields[3])
     local mine = SL.db.vector
     local behind, planned = false, false
+    local dead = SL.db.dead
     for author, seq in pairs(theirs) do
-        if seq > (mine[author] or 0) then behind = true end
+        if seq > (mine[author] or 0) and not (dead and dead[author]) then behind = true end
     end
     for author, seq in pairs(mine) do
         local has = theirs[author] or 0
@@ -132,6 +202,7 @@ end
 function Sync:OnInit()
     SL.Comms:Register("HELLO", onHello)
     SL.Comms:Register("TX", onTx)
+    SL.Comms:Register("WIPE", onWipe)
     SL:Listen("DB_CHANGED", function() Sync:Attach() end)
 end
 

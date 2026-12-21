@@ -510,12 +510,24 @@ local function buildSettings(p)
     local sync = W.Box(p, 446, 122, 462, 0, C.card, C.line)
     W.Label(sync, "Sync", 14, -12, 300, "h2")
     p.syncText = W.Para(sync, "", 14, -34, 418)
-    W.Button(sync, "Sync now", 140, 14, -82, function()
+    W.Button(sync, "Wipe history", 110, 322, -82, function()
+        if not SL.Guild:CanWrite() then return say("Officers only.") end
+        SL.Confirm("Delete every record in History for the whole guild? Loot history and attendance go with it. "
+            .. "Current standings are kept. This cannot be undone.", function()
+            local dropped, carried = SL.Sync:Wipe(true)
+            if dropped then
+                say(("History wiped: %d record(s) removed, %d standing(s) carried over."):format(dropped, carried))
+            else
+                say(carried)
+            end
+        end)
+    end)
+    W.Button(sync, "Sync now", 110, 14, -82, function()
         SL.Guild:Request()
         SL.Sync:Hello(true)
         say("Asked online guild members for anything this client is missing.")
     end)
-    W.Button(sync, "Export and backup", 160, 164, -82, function() SL.ExportWindow:Show() end)
+    W.Button(sync, "Export and backup", 180, 133, -82, function() SL.ExportWindow:Show() end)
 
     local opts = W.Box(p, 446, 202, 462, -134, C.card, C.line)
     W.Label(opts, "Options", 14, -12, 300, "h2")

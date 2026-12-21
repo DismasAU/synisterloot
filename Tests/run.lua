@@ -689,4 +689,41 @@ test("attendance: raids, kills and standby are read back from the point records"
     assert(lines >= 4 and text:find("Raid date,Started by", 1, true))
 end)
 
+test("wiping history clears the records for the whole guild", function()
+    local backup = D.Backup:Full()
+    local before = { D.epgp:Get("Thorn Wick") }
+    assert(D.epgp:Count() > 3 and T.epgp:Count() > 3)
+    local _, why = T.Sync:Wipe(true)
+    eq(why, "Officers only.")
+
+    local dropped, carried = D.Sync:Wipe(true)
+    assert(dropped > 3 and carried > 0)
+    eq(D.epgp:Count(), 1, "only the carried-over record is left")
+    local after = { D.epgp:Get("Thorn Wick") }
+    for i = 1, 5 do eq(after[i], before[i], "standings kept") end
+    eq(#D.Attendance:Raids(), 0)
+    H.advance(10)
+    eq(T.epgp:Count(), 1, "the member dropped its records too")
+    eq((T.epgp:Get("Thorn Wick")), before[1])
+
+    -- New awards still replicate, and the old records cannot come back.
+    assert(D.epgp:AwardEP({ "Thorn Wick" }, 10, "after wipe", D.me))
+    H.advance(10)
+    eq(T.epgp:Count(), 2)
+    assert(D.Backup:Restore(backup))
+    eq(D.epgp:Count(), 2, "a backup from before the wipe adds nothing")
+    T.Sync:Hello(true)
+    H.advance(40)
+    eq(D.epgp:Count(), 2)
+
+    H.advance(5)
+    D.Sync:Wipe(false)
+    eq(D.epgp:Count(), 0)
+    eq((D.epgp:Get("Thorn Wick")), 0)
+    H.advance(10)
+    eq(T.epgp:Count(), 0)
+    D.MainWindow:Show("History")
+    D.MainWindow:Show("Standings")
+end)
+
 print(string.format("\n%d tests passed.", passed))

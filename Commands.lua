@@ -15,6 +15,7 @@ local HELP = {
     "/sl add [item link or ID] - add an item to the loot queue",
     "/sl raid start | end - track a raid: boss kills award EP automatically",
     "/sl link <alt> > <main> - an alt shares its main's points   /sl unlink <alt>   /sl alts",
+    "/sl wipe keep||all - officers: delete all History records for the guild, keeping or zeroing standings",
     "/sl export - standings, loot history or a full backup as text to copy; officers can restore one",
     "/sl standby [name | clear] - list the standby list, or add or remove someone",
     "/sl bis - open the BiS Manager   /sl bis find [item] - list BiS matches",
@@ -134,6 +135,21 @@ local function handle(msg)
                 r.kills, r.ep) or "No raid is being tracked. /sl raid start to begin.")
         end
         if not ok then SL.Print(err) end
+    elseif cmd == "wipe" then
+        local mode = rest:lower():match("^%s*(%a*)")
+        if mode ~= "keep" and mode ~= "all" then
+            SL.Print("/sl wipe keep - delete all History records for the guild, keep current standings")
+            SL.Print("/sl wipe all - delete all History records and reset everyone to zero")
+            return
+        end
+        if not SL.Guild:CanWrite() then return SL.Print("Officers only.") end
+        SL.Confirm(mode == "all"
+            and "Delete every History record for the whole guild and reset everyone's EP, GP and CP to zero? This cannot be undone."
+            or "Delete every History record for the whole guild? Current standings are kept. This cannot be undone.", function()
+            local dropped, carried = SL.Sync:Wipe(mode == "keep")
+            if not dropped then return SL.Print(carried) end
+            SL.Print(("History wiped: %d record(s) removed, %d standing(s) carried over."):format(dropped, carried))
+        end)
     elseif cmd == "export" or cmd == "backup" then
         SL.ExportWindow:Show()
     elseif cmd == "link" then

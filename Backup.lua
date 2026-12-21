@@ -130,7 +130,7 @@ function Backup:Restore(text)
             else
                 local result = SL.epgp:Receive(tx)
                 if result == "new" then new = new + 1
-                elseif result == "dup" then held = held + 1
+                elseif result == "dup" or result == "old" then held = held + 1
                 else conflicts = conflicts + 1 end
             end
         elseif kind == "C" then
