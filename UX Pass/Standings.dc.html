@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Synister Loot guild standings</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&amp;family=Barlow+Semi+Condensed:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+button,input{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid #E3B04B;outline-offset:2px}
+input::placeholder{color:#9FAABD}
+.st{border-collapse:separate;border-spacing:0;overflow:clip;width:100%}
+.st tbody tr:last-child td,.st tbody tr:last-child th{border-bottom:none}
+</style>
+</helmet>
+<div style="width: 980px; height: 480px; box-sizing: border-box; background: #0D1420; color: #EEE7D6; font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-size: 15px; line-height: 1.3; display: flex; flex-direction: column; border: 1px solid #2C3A52">
+  <div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: #131C2B; border-bottom: 1px solid #2C3A52">
+    <img src="./assets/7fed26cb7ef26366afb1e8b31fab5173.png" alt="Synister guild crest" style="width: 34px; height: 34px; object-fit: contain">
+    <div style="font-family: 'Cinzel', Georgia, serif; font-weight: 700; font-size: 16px; letter-spacing: 0.08em; color: #E3B04B">SYNISTER LOOT</div>
+    <div style="font-size: 14px; color: #9FAABD; flex-grow: 1">Fair loot. Rewarded effort. Guild progression.</div>
+    <div style="font-size: 13px; font-weight: 600; color: #7FE0A8; border: 1px solid #2F6B4A; padding: 2px 8px; border-radius: 3px">Synced</div>
+    <button aria-label="Close window" style="width: 28px; height: 28px; background: none; border: 1px solid #2C3A52; border-radius: 3px; color: #9FAABD; display: flex; align-items: center; justify-content: center; padding: 0">
+      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l8 8M10 2l-8 8"></path></svg>
+    </button>
+  </div>
+  <div style="display: flex; gap: 4px; padding: 0 14px; background: #131C2B; border-bottom: 1px solid #2C3A52">
+    <button style="height: 40px; padding: 0 14px; background: none; border: none; border-bottom: 2px solid #E3B04B; color: #E3B04B; font-size: 15px; font-weight: 600">Standings</button>
+    <button style="height: 40px; padding: 0 14px; background: none; border: none; border-bottom: 2px solid transparent; color: #9FAABD; font-size: 15px">Loot</button>
+    <button style="height: 40px; padding: 0 14px; background: none; border: none; border-bottom: 2px solid transparent; color: #9FAABD; font-size: 15px">Raid</button>
+    <button style="height: 40px; padding: 0 14px; background: none; border: none; border-bottom: 2px solid transparent; color: #9FAABD; font-size: 15px">History</button>
+    <button style="height: 40px; padding: 0 14px; background: none; border: none; border-bottom: 2px solid transparent; color: #9FAABD; font-size: 15px">BiS</button>
+    <button style="height: 40px; padding: 0 14px; background: none; border: none; border-bottom: 2px solid transparent; color: #9FAABD; font-size: 15px">Settings</button>
+  </div>
+  <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; flex-grow: 1">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="font-size: 20px; font-weight: 600; flex-grow: 1">Guild standings</div>
+      <label for="st-search" style="font-size: 13px; color: #9FAABD">Find</label>
+      <input id="st-search" type="text" placeholder="Character or class" style="width: 200px; height: 34px; box-sizing: border-box; padding: 0 10px; background: #131C2B; border: 1px solid #2C3A52; border-radius: 4px; color: #EEE7D6; font-size: 14px">
+    </div>
+    <div style="border: 1px solid #2C3A52; border-radius: 4px; overflow: hidden">
+      <table class="st">
+        <thead>
+          <tr>
+            <th scope="col" style="width: 6%; text-align: right; padding: 8px 12px; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: #9FAABD; background: #131C2B; border-bottom: 1px solid #2C3A52">#</th>
+            <th scope="col" style="width: 24%; text-align: left; padding: 8px 12px; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #9FAABD; background: #131C2B; border-bottom: 1px solid #2C3A52">Character</th>
+            <th scope="col" style="width: 16%; text-align: left; padding: 8px 12px; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #9FAABD; background: #131C2B; border-bottom: 1px solid #2C3A52">Class</th>
+            <th scope="col" style="width: 14%; text-align: left; padding: 8px 12px; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: #9FAABD; background: #131C2B; border-bottom: 1px solid #2C3A52">Rank</th>
+            <th scope="col" style="width: 10%; text-align: right; padding: 8px 12px; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: #9FAABD; background: #131C2B; border-bottom: 1px solid #2C3A52">EP</th>
+            <th scope="col" style="width: 10%; text-align: right; padding: 8px 12px; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: #9FAABD; background: #131C2B; border-bottom: 1px solid #2C3A52">GP</th>
+            <th scope="col" style="width: 10%; text-align: right; padding: 8px 12px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; color: #E3B04B; background: #131C2B; border-bottom: 1px solid #2C3A52">PR ▾</th>
+            <th scope="col" style="width: 10%; text-align: right; padding: 8px 12px; font-size: 12px; font-weight: 500; letter-spacing: 0.08em; color: #9FAABD; background: #131C2B; border-bottom: 1px solid #2C3A52">CP</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding: 9px 12px; text-align: right; color: #9FAABD; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">1</td>
+            <th scope="row" style="text-align: left; padding: 9px 12px; font-weight: 600; border-bottom: 1px solid #2C3A52">Alatar</th>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #2C3A52">Mage</td>
+            <td style="padding: 9px 12px; color: #9FAABD; border-bottom: 1px solid #2C3A52">[RANK]</td>
+            <td style="padding: 9px 12px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">3,100</td>
+            <td style="padding: 9px 12px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">1,000</td>
+            <td style="padding: 9px 12px; text-align: right; font-weight: 600; color: #E3B04B; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">3.100</td>
+            <td style="padding: 9px 12px; text-align: right; color: #5FD3C0; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">40</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 12px; text-align: right; color: #9FAABD; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">2</td>
+            <th scope="row" style="text-align: left; padding: 9px 12px; font-weight: 600; border-bottom: 1px solid #2C3A52">Drayven</th>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #2C3A52">Warrior</td>
+            <td style="padding: 9px 12px; color: #9FAABD; border-bottom: 1px solid #2C3A52">[RANK]</td>
+            <td style="padding: 9px 12px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">2,450</td>
+            <td style="padding: 9px 12px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">1,000</td>
+            <td style="padding: 9px 12px; text-align: right; font-weight: 600; color: #E3B04B; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">2.450</td>
+            <td style="padding: 9px 12px; text-align: right; color: #5FD3C0; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">55</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 12px; text-align: right; color: #9FAABD; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">3</td>
+            <th scope="row" style="text-align: left; padding: 9px 12px; font-weight: 600; border-bottom: 1px solid #2C3A52">Thornwick</th>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #2C3A52">Paladin</td>
+            <td style="padding: 9px 12px; color: #9FAABD; border-bottom: 1px solid #2C3A52">[RANK]</td>
+            <td style="padding: 9px 12px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">2,350</td>
+            <td style="padding: 9px 12px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">1,250</td>
+            <td style="padding: 9px 12px; text-align: right; font-weight: 600; color: #E3B04B; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">1.880</td>
+            <td style="padding: 9px 12px; text-align: right; color: #5FD3C0; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">30</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 12px; text-align: right; color: #9FAABD; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">4</td>
+            <th scope="row" style="text-align: left; padding: 9px 12px; font-weight: 600; border-bottom: 1px solid #2C3A52">Shamwise</th>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #2C3A52">Shaman</td>
+            <td style="padding: 9px 12px; color: #9FAABD; border-bottom: 1px solid #2C3A52">[RANK]</td>
+            <td style="padding: 9px 12px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">1,980</td>
+            <td style="padding: 9px 12px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">1,200</td>
+            <td style="padding: 9px 12px; text-align: right; font-weight: 600; color: #E3B04B; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">1.650</td>
+            <td style="padding: 9px 12px; text-align: right; color: #5FD3C0; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">70</td>
+          </tr>
+          <tr>
+            <td style="padding: 9px 12px; text-align: right; color: #9FAABD; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">5</td>
+            <th scope="row" style="text-align: left; padding: 9px 12px; font-weight: 600; border-bottom: 1px solid #2C3A52">Duskblade</th>
+            <td style="padding: 9px 12px; border-bottom: 1px solid #2C3A52">Warrior</td>
+            <td style="padding: 9px 12px; color: #9FAABD; border-bottom: 1px solid #2C3A52">[RANK]</td>
+            <td style="padding: 9px 12px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">1,800</td>
+            <td style="padding: 9px 12px; text-align: right; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">1,500</td>
+            <td style="padding: 9px 12px; text-align: right; font-weight: 600; color: #E3B04B; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">1.200</td>
+            <td style="padding: 9px 12px; text-align: right; color: #5FD3C0; font-variant-numeric: tabular-nums; border-bottom: 1px solid #2C3A52">90</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="margin-top: auto; display: flex; justify-content: space-between; font-size: 13px; color: #9FAABD">
+      <div>PR = EP ÷ GP · GP includes 1,000 Base GP</div>
+      <div>Click a column to sort · click a character for loot history</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":980,"height":480}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

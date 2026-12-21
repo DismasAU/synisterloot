@@ -97,14 +97,32 @@ function Items.Info(itemID)
     end
     local full = (C_Item and C_Item.GetItemInfo) or GetItemInfo
     if full then
-        local name, link, quality = full(itemID)
-        info.name, info.link, info.quality = name, link, quality
+        local name, link, quality, _, _, _, subType = full(itemID)
+        info.name, info.link, info.quality, info.subType = name, link, quality, subType
     end
     if not info.name and C_Item and C_Item.RequestLoadItemDataByID then
         pcall(C_Item.RequestLoadItemDataByID, itemID)
     end
     info.display = info.link or info.name or ("item:" .. itemID)
     return info
+end
+
+-- "Epic · Plate · Shoulder" for the line under an item's name.
+function Items.Describe(info)
+    local parts = {}
+    local quality = info.quality and _G["ITEM_QUALITY" .. info.quality .. "_DESC"]
+    if type(quality) == "string" then parts[#parts + 1] = quality end
+    if type(info.subType) == "string" and info.subType ~= "" then parts[#parts + 1] = info.subType end
+    local slot = info.equipLoc and info.equipLoc ~= "" and _G[info.equipLoc]
+    if type(slot) == "string" and slot ~= info.subType then parts[#parts + 1] = slot end
+    return table.concat(parts, " \194\183 ")
+end
+
+-- r, g, b of an item's quality colour (epic purple until the item has loaded).
+function Items.QualityColour(info)
+    local c = info.quality and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[info.quality]
+    if c and c.r then return c.r, c.g, c.b end
+    return 0.725, 0.549, 1
 end
 
 function Items.DefaultCost(itemID)

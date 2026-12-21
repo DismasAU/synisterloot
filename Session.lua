@@ -272,6 +272,7 @@ function S:NoAward(note)
     if not ml or not (ml.state == "open" or ml.state == "closed") then return end
     ml.state = "skipped"
     ml.entry.status = "skipped"
+    ml.entry.note = note ~= "" and note or nil
     if self:Recommended() then
         chat(itemLink(ml) .. " was not awarded" .. (note and note ~= "" and (" - " .. note) or "") .. ".")
     else
@@ -283,6 +284,43 @@ function S:NoAward(note)
     SL:Fire("QUEUE")
 end
 
+-- Sets an item aside without bidding on it (skip, disenchant, guild bank).
+function S:Dispose(entry, label)
+    if not entry then return end
+    if self.ml and self.ml.entry == entry then return self:NoAward(label) end
+    if entry.status ~= "queued" then return end
+    entry.status = "skipped"
+    entry.note = label
+    chat((entry.link or SL.Items.Info(entry.itemID).display) .. ": " .. label .. ".")
+    SL:Fire("QUEUE")
+end
+
+-- Names still expected to answer: waiting (addon seen, no answer yet), silent (no sign of the addon).
+function S:Outstanding()
+    local waiting, silent = {}, {}
+    local ml = self.ml
+    if ml then
+        for name in pairs(ml.expected) do
+            if not ml.bids[name] then
+                local list = ml.seen[name] and waiting or silent
+                list[#list + 1] = name
+            end
+        end
+        table.sort(waiting)
+        table.sort(silent)
+    end
+    return waiting, silent
+end
+
+-- The line announced when an item is awarded. pr is the winner's PR after the award.
+function S.AwardText(name, bidType, amount, link, pr)
+    if bidType == "COS" then
+        return string.format("%s wins %s - Cosmetic | %d CP spent", name, link, amount)
+    end
+    return string.format("%s wins %s - %s | +%d GP | New PR: %s", name, link, S.TYPE_LABEL[bidType], amount,
+        SL.FormatPR(pr))
+end
+
 local function finalize(ml, bid, amount, reason)
     if ml.state ~= "awarding" then return end
     ml.state = "awarded" -- set first: an award can never be charged twice
@@ -291,12 +329,7 @@ local function finalize(ml, bid, amount, reason)
     ml.entry.status = "awarded"
     ml.entry.winner = bid.name
     local link = itemLink(ml)
-    if bid.type == "COS" then
-        chat(string.format("%s wins %s - Cosmetic | %d CP spent", bid.name, link, amount))
-    else
-        chat(string.format("%s wins %s - %s | +%d GP | New PR: %s", bid.name, link,
-            S.TYPE_LABEL[bid.type], amount, SL.FormatPR(SL.epgp:PR(bid.name))))
-    end
+    chat(S.AwardText(bid.name, bid.type, amount, link, SL.epgp:PR(bid.name)))
     SL.Comms:Send("GROUP", nil, "RESULT", ml.id, bid.name, bid.type, amount)
     S.ml = nil
     SL:Fire("SESSION_ML")

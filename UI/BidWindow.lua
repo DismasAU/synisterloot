@@ -1,100 +1,139 @@
--- The raid member's bidding window.
+-- The raid member's bidding window (design: UX Pass/Main.dc.html).
 local _, SL = ...
 local W = SL.W
+local C = W.C
 local Bid = SL:NewModule("BidWindow")
 
+local DOT = " \194\183 "
 local frame
 local choice
+local cpBid = 10
 local CLASS_LABEL
+
+local ORDER = { "MS", "OS", "COS", "PASS" }
 
 local function className(file)
     if not CLASS_LABEL then CLASS_LABEL = LOCALIZED_CLASS_NAMES_MALE or {} end
     return CLASS_LABEL[file] or (file:sub(1, 1) .. file:sub(2):lower())
 end
 
-local function bisDisplay(text)
-    if not text or text == "" then return nil end
-    local parts = {}
-    for _, group in ipairs(SL.Split(text, ";")) do
+-- "WARRIOR:Arms,Fury;ROGUE:Combat" -> one chip per class and spec.
+local function bisChips(text)
+    local chips = {}
+    for _, group in ipairs(SL.Split(text or "", ";")) do
         local class, specs = group:match("^([^:]+):(.*)$")
         if class then
-            parts[#parts + 1] = SL.ClassColor(class, className(class)) .. " " .. specs:gsub(",", ", ")
+            for _, spec in ipairs(SL.Split(specs, ",")) do
+                chips[#chips + 1] = { SL.ClassColor(class, className(class)) .. DOT .. spec }
+            end
         end
     end
-    if #parts == 0 then return nil end
-    return table.concat(parts, "  |cff888888/|r  ")
+    return chips
+end
+
+local function cpLimits()
+    local _, _, _, cp = SL.epgp:Get(SL.me)
+    local min = SL.settings.cpMinBid or 10
+    local step = math.max(1, SL.settings.cpIncrement or 5)
+    return min, step, cp
+end
+
+local function setCp(value)
+    local min, step, cp = cpLimits()
+    value = math.floor((value - min) / step + 0.5) * step + min
+    local max = min + math.floor(math.max(0, cp - min) / step) * step
+    cpBid = math.max(min, math.min(max, value))
 end
 
 local function build()
-    local f = W.Window("SynisterLootBidWindow", "Synister Loot", 400, 446, false,
-        { "LEFT", "LEFT", 40, 60 }, "DIALOG")
+    local f = W.Window("SynisterLootBidWindow", nil, 420, 664, false, { "LEFT", "LEFT", 40, 40 }, "DIALOG")
     frame = f
 
-    f.status = W.Pill(f, "TOPRIGHT", "TOPRIGHT", -42, -12)
+    -- Countdown
+    f.timer = W.Progress(f, 322, 14, -57)
+    f.left = W.Label(f, "", 344, -51, 62, "muted")
+    f.left:SetJustifyH("RIGHT")
+    W.Divider(f, 1, -70, 418, false, C.raised)
 
-    local icon = CreateFrame("Button", nil, f)
-    icon:SetSize(44, 44)
-    icon:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -56)
+    -- Item
+    local icon = W.Box(f, 48, 48, 14, -82, C.raised, C.epic, "Button")
     icon.tex = icon:CreateTexture(nil, "ARTWORK")
-    icon.tex:SetAllPoints(icon)
+    icon.tex:SetPoint("TOPLEFT", icon, "TOPLEFT", 2, -2)
+    icon.tex:SetPoint("BOTTOMRIGHT", icon, "BOTTOMRIGHT", -2, 2)
     icon.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     icon:SetScript("OnEnter", function(self) if SL.Session.cur then W.ItemTooltip(self, SL.Session.cur.itemID) end end)
     icon:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     f.icon = icon
+    f.item = W.Label(f, "", 74, -84, 262, "h1")
+    f.kind = W.Label(f, "", 74, -109, 262, "muted")
+    f.cost = W.Label(f, "", 340, -84, 66, "h1")
+    f.cost:SetJustifyH("RIGHT")
+    f.costUnit = W.Caps(f, "GP", 340, -110, 66)
+    f.costUnit:SetJustifyH("RIGHT")
 
-    f.item = W.Label(f, "", 72, -58, 312, "GameFontNormalLarge")
-    if f.item.SetWordWrap then f.item:SetWordWrap(false) end
-    f.cost = W.Caption(f, "", 72, -82, 312)
-    f.bis = W.Label(f, "", 16, -112, 368)
-    f.bis:SetHeight(30)
+    -- Best in Slot
+    f.bisHead = W.Caps(f, "Best in Slot", 14, -144, 392)
+    f.bis = W.Chips(f, 392, 14, -160, 2)
 
-    -- Your own standing, one tile per number.
-    local heads = { "EP", "GP", "PR", "CP" }
-    f.stats = {}
-    for i, head in ipairs(heads) do
-        local tile = W.Panel(f, 89, 46, 16 + (i - 1) * 93, -150)
-        W.Caption(tile, head, 10, -7, 70)
-        f.stats[head] = W.Label(tile, "0", 10, -23, 74, "GameFontHighlight")
-    end
+    -- Your own standing
+    f.tiles = W.Tiles(f, { "EP", "GP", "PR", "CP" }, 392, 14, -218)
+    f.stats = f.tiles.values
 
-    f.note = W.Label(f, "", 16, -204, 368)
-    f.note:SetTextColor(W.RED[1], W.RED[2], W.RED[3])
+    f.note = W.Label(f, "", 14, -276, 392, "muted")
 
-    W.Heading(f, "Your response", 16, -224, 200)
+    -- Response options
     f.options = {}
-    local function option(key, y)
-        local c = W.Check(f, "", 18, y, function()
-            choice = key
+    for i, key in ipairs(ORDER) do
+        local card = W.Box(f, 392, 46, 14, -298 - (i - 1) * 52, C.card, C.line, "Button")
+        card.key = key
+        card.ring = W.Ring(card)
+        card.ring:SetPoint("LEFT", card, "LEFT", 11, 0)
+        card.label = W.Label(card, SL.Session.TYPE_LABEL[key], 40, -7, 240, "h2")
+        card.sub = W.Label(card, "", 40, -26, 270, "small")
+        card.cost = W.Text(card, "strong")
+        card.cost:SetPoint("RIGHT", card, "RIGHT", -12, 0)
+        card.cost:SetJustifyH("RIGHT")
+        card:SetScript("OnClick", function(self)
+            if self.locked then return end
+            choice = self.key
             Bid:Refresh()
-        end, true)
-        f.options[key] = c
-        return c
+        end)
+        f.options[key] = card
     end
-    option("MS", -248)
-    option("OS", -274)
-    option("COS", -300)
-    option("PASS", -326)
-    f.amount = W.Edit(f, 56, 290, -297, true)
-    f.amountLabel = W.Caption(f, "CP", 358, -301, 30)
 
-    f.submit = W.Button(f, "Submit response", 368, 16, -358, function()
+    -- Cosmetic bid stepper (only while Cosmetic is selected)
+    local cp = W.Box(f, 392, 40, 14, -506, C.card, C.line)
+    cp.text = W.Label(cp, "", 12, -13, 220, "muted")
+    cp.up = W.Button(cp, "+", 32, 348, -6, function()
+        local _, step = cpLimits()
+        setCp(cpBid + step)
+        Bid:Refresh()
+    end)
+    cp.value = W.Label(cp, "", 276, -11, 68, "num")
+    cp.value:SetJustifyH("CENTER")
+    cp.down = W.Button(cp, "-", 32, 240, -6, function()
+        local _, step = cpLimits()
+        setCp(cpBid - step)
+        Bid:Refresh()
+    end)
+    f.cp = cp
+
+    f.result = W.Label(f, "", 14, -556, 392, "muted")
+    f.submit = W.Button(f, "Submit response", 392, 14, -580, function()
         if not choice then return end
-        local ok, why = SL.Session:Submit(choice, tonumber(f.amount:GetText()) or 0)
+        local ok, why = SL.Session:Submit(choice, choice == "COS" and cpBid or 0)
         if not ok then
             f.result:SetText(why or "")
-            f.result:SetTextColor(W.RED[1], W.RED[2], W.RED[3])
+            W.Colour(f.result, C.red)
         end
-    end, "primary")
-    f.submit:SetHeight(28)
-    f.result = W.Label(f, "", 16, -396, 368)
-    f.result:SetJustifyH("CENTER")
-    f.foot = W.Caption(f, "Your bid is private - only the Master Looter can see it.", 16, -422, 368)
+    end, "primary", 40)
+    f.foot = W.Label(f, "Your bid is private and visible only to the Master Looter.", 14, -632, 392, "small")
     f.foot:SetJustifyH("CENTER")
 
     local elapsed, slow = 0, 0
     f:SetScript("OnUpdate", function(_, dt)
         elapsed = elapsed + dt
-        if elapsed < 0.2 then return end
+        if elapsed < 0.1 then return end
         slow = slow + elapsed
         elapsed = 0
         Bid:Tick()
@@ -110,17 +149,25 @@ end
 function Bid:Tick()
     local cur = SL.Session.cur
     if not frame or not cur then return end
+    local f = frame
     if cur.state == "open" then
-        local left = math.max(0, math.ceil(cur.endsAt - GetTime()))
-        frame.status:Set("Bidding open  " .. left .. "s", left <= 5 and "red" or "green")
-    elseif cur.state == "closed" then
-        frame.status:Set("Bidding closed", "gold")
-    elseif cur.state == "awarded" then
-        frame.status:Set("Awarded", "gold")
-    elseif cur.state == "cancelled" then
-        frame.status:Set("No award", "grey")
+        local remaining = math.max(0, cur.endsAt - GetTime())
+        cur.span = math.max(cur.span or 0, remaining, 1)
+        f.timer:Set(remaining / cur.span, remaining <= 5 and C.red or C.gold)
+        f.left:SetText(math.ceil(remaining) .. "s left")
+        f.pill:Set("Bidding open", "green")
     else
-        frame.status:Set(nil)
+        f.timer:Set(0)
+        f.left:SetText("")
+        if cur.state == "closed" then
+            f.pill:Set("Bidding closed", "gold")
+        elseif cur.state == "awarded" then
+            f.pill:Set("Awarded", "gold")
+        elseif cur.state == "cancelled" then
+            f.pill:Set("No award", "grey")
+        else
+            f.pill:Set(nil)
+        end
     end
 end
 
@@ -130,7 +177,11 @@ function Bid:Refresh()
     local f = frame
     local info = SL.Items.Info(cur.itemID)
     cur.named = info.name ~= nil
-    f.item:SetText(info.display)
+    local r, g, b = SL.Items.QualityColour(info)
+    f.item:SetText(info.name or ("Item " .. cur.itemID))
+    f.item:SetTextColor(r, g, b)
+    f.kind:SetText(SL.Items.Describe(info))
+    if f.icon.SetBackdropBorderColor then f.icon:SetBackdropBorderColor(r, g, b, 1) end
     if info.icon then f.icon.tex:SetTexture(info.icon) end
 
     local ep, gp, pr, cp = SL.epgp:Get(SL.me)
@@ -140,58 +191,95 @@ function Bid:Refresh()
     f.stats.CP:SetText(SL.FormatInt(cp))
 
     if cur.cosmeticOnly then
-        f.cost:SetText("Cosmetic item - Cosmetic Points only")
+        f.cost:SetText("")
+        f.costUnit:SetText("Cosmetic")
     else
-        f.cost:SetText(cur.msCost .. " GP Main Spec   |cff666666/|r   " .. cur.osCost .. " GP Off Spec")
+        f.cost:SetText(tostring(cur.msCost))
+        f.costUnit:SetText("GP")
     end
 
-    local bis = bisDisplay(cur.bis)
-    local lines = {}
-    if bis then lines[#lines + 1] = "|cffe0be78Best in Slot:|r " .. bis end
-    if SL.Session:PersonalBis(cur.itemID) then lines[#lines + 1] = "|cff66e673On your personal BiS list|r" end
-    f.bis:SetText(table.concat(lines, "\n"))
+    -- Best in Slot
+    local chips = bisChips(cur.bis)
+    local phase = SL.settings.bisPhase
+    f.bisHead:SetText("Best in Slot" .. (phase and (DOT .. "Phase " .. tostring(phase)) or ""))
+    if #chips == 0 then chips[1] = { "Not on any imported BiS list", "muted" } end
+    if SL.Session:PersonalBis(cur.itemID) then chips[#chips + 1] = { "On your BiS list", "gold" } end
+    f.bis:Set(chips)
 
+    -- Eligibility
     local canGear, why = SL.Session:MyEligibility()
-    f.note:SetText(canGear and "" or (why or ""))
-
-    local open = cur.state == "open"
-    local function setup(key, label, enabled)
-        local c = f.options[key]
-        c.label:SetText(label)
-        if enabled and open then c:Enable() else c:Disable() end
-        c.label:SetTextColor(enabled and 1 or 0.5, enabled and 1 or 0.5, enabled and 1 or 0.5)
-        if not enabled and choice == key then choice = nil end
-        c:SetChecked(choice == key)
+    if canGear then
+        f.note:SetText("Your class can equip this item.")
+        W.Colour(f.note, C.green)
+    else
+        f.note:SetText(why or "Main Spec and Off Spec are locked for your class.")
+        W.Colour(f.note, C.gold)
     end
-    setup("MS", string.format("Main Spec   |cff999999%d GP, PR after %s|r", cur.msCost,
-        SL.FormatPR(SL.epgp:PRAfter(SL.me, cur.msCost))), canGear)
-    setup("OS", string.format("Off Spec   |cff999999%d GP, PR after %s|r", cur.osCost,
-        SL.FormatPR(SL.epgp:PRAfter(SL.me, cur.osCost))), canGear)
-    setup("COS", "Cosmetic   |cff999999bid Cosmetic Points|r", cp >= (SL.settings.cpMinBid or 10))
-    setup("PASS", "Pass", true)
 
+    -- Options
+    local open = cur.state == "open"
+    local minCp, step = cpLimits()
+    setCp(cpBid)
+    local canCos = cp >= minCp
+    local gearLock = cur.cosmeticOnly and "Cosmetic bids only" or "Your class can't equip this"
+    local spec = {
+        MS = { not canGear, "Resulting PR " .. SL.FormatPR(SL.epgp:PRAfter(SL.me, cur.msCost)),
+            cur.msCost .. " GP", gearLock },
+        OS = { not canGear, "Resulting PR " .. SL.FormatPR(SL.epgp:PRAfter(SL.me, cur.osCost)),
+            cur.osCost .. " GP", gearLock },
+        COS = { not canCos, "Spend Cosmetic Points instead of GP", cpBid .. " CP",
+            "You need at least " .. minCp .. " Cosmetic Points" },
+        PASS = { false, "No bid on this item", "", "" },
+    }
+    for _, key in ipairs(ORDER) do
+        local card, s = f.options[key], spec[key]
+        local locked = s[1]
+        if locked and choice == key then choice = nil end
+        card.locked = locked or not open
+        local on = choice == key
+        local tone = W.TONE[key]
+        card:SetColours(on and C.raised or C.card, on and tone or C.line)
+        card.ring:Set(locked and C.dim or tone, on)
+        W.Colour(card.label, locked and C.dim or C.text)
+        card.sub:SetText(locked and s[4] or s[2])
+        W.Colour(card.sub, locked and C.dim or C.muted)
+        card.cost:SetText(locked and "Locked" or s[3])
+        W.Colour(card.cost, locked and C.dim or C.text)
+        card:SetAlpha((open or on) and 1 or 0.6)
+    end
+
+    if choice == "COS" and open then
+        f.cp.text:SetText("Your Cosmetic bid" .. DOT .. "min " .. minCp .. ", steps of " .. step)
+        f.cp.value:SetText(cpBid .. " CP")
+        f.cp:Show()
+    else
+        f.cp:Hide()
+    end
+
+    f.submit:SetText(cur.confirmed and "Update response" or "Submit response")
     if open and choice then f.submit:Enable() else f.submit:Disable() end
 
     if cur.state == "awarded" then
         local label = SL.Session.TYPE_LABEL[cur.winType] or ""
-        f.result:SetText(string.format("%s wins - %s", cur.winner or "?", label))
-        f.result:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3])
+        f.result:SetText((cur.winner or "?") .. " wins" .. DOT .. label)
+        W.Colour(f.result, C.gold)
     elseif cur.state == "cancelled" then
         f.result:SetText("Bidding ended with no award.")
-        f.result:SetTextColor(W.GREY[1], W.GREY[2], W.GREY[3])
+        W.Colour(f.result, C.muted)
     elseif cur.error then
         f.result:SetText(cur.error)
-        f.result:SetTextColor(W.RED[1], W.RED[2], W.RED[3])
+        W.Colour(f.result, C.red)
     elseif cur.pending then
         f.result:SetText("Sending...")
-        f.result:SetTextColor(W.GREY[1], W.GREY[2], W.GREY[3])
+        W.Colour(f.result, C.muted)
     elseif cur.confirmed then
-        f.result:SetText("Registered: " .. (SL.Session.TYPE_LABEL[cur.confirmed] or cur.confirmed)
-            .. (open and "  (you can change it until bidding closes)" or ""))
-        f.result:SetTextColor(W.GREEN[1], W.GREEN[2], W.GREEN[3])
+        local name = SL.Session.TYPE_LABEL[cur.confirmed] or cur.confirmed
+        if cur.confirmed ~= "PASS" then name = name .. " bid" end
+        f.result:SetText(name .. " registered." .. (open and " You can change it until bidding closes." or ""))
+        W.Colour(f.result, C.green)
     else
         f.result:SetText(open and "Choose a response and submit." or "")
-        f.result:SetTextColor(W.GREY[1], W.GREY[2], W.GREY[3])
+        W.Colour(f.result, C.muted)
     end
     self:Tick()
 end
@@ -208,10 +296,10 @@ function Bid:OnInit()
         if what == "start" then
             if not (frame and frame:IsShown() and cur and frame.sid == cur.id) then
                 choice = nil
+                cpBid = SL.settings.cpMinBid or 10
             end
             Bid:Show()
             frame.sid = cur and cur.id
-            if frame.amount and choice == nil then frame.amount:SetText(tostring(SL.settings.cpMinBid or 10)) end
             if PlaySound and SOUNDKIT and SOUNDKIT.READY_CHECK then pcall(PlaySound, SOUNDKIT.READY_CHECK) end
         elseif frame then
             Bid:Refresh()

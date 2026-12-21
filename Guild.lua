@@ -70,6 +70,18 @@ function Guild:Request()
     end
 end
 
+-- The guild's own name for a member's rank ("Officer"), or "" when unknown.
+function Guild:RankName(name)
+    local rank = self:RankOf(name)
+    if not rank then return "" end
+    local label
+    if GuildControlGetRankName then
+        local ok, value = pcall(GuildControlGetRankName, rank + 1)
+        if ok and not SL.IsSecret(value) and type(value) == "string" and value ~= "" then label = value end
+    end
+    return label or ("Rank " .. rank)
+end
+
 function Guild:RankOf(name)
     if not name then return nil end
     local rank = self.ranks[name]

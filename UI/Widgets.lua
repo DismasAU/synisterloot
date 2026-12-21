@@ -1,111 +1,235 @@
--- Shared UI building blocks. One flat, dark look for every window:
--- charcoal panels, a gold title, flat buttons, thin dividers and small status badges.
+-- Shared UI building blocks, following the "UX Pass" design files:
+-- navy panels, the guild crest and a gold serif title, thin borders, underline tabs.
 local _, SL = ...
 local W = {}
 SL.W = W
 
-W.GOLD = { 0.84, 0.69, 0.42 }
-W.GREY = { 0.60, 0.60, 0.62 }
-W.RED = { 1.0, 0.42, 0.36 }
-W.GREEN = { 0.35, 0.85, 0.48 }
-W.TEXT = { 0.92, 0.92, 0.93 }
+local function hex(s)
+    return { tonumber(s:sub(1, 2), 16) / 255, tonumber(s:sub(3, 4), 16) / 255, tonumber(s:sub(5, 6), 16) / 255 }
+end
 
-local BG = { 0.105, 0.105, 0.112 }      -- window
-local INSET = { 0.145, 0.146, 0.155 }   -- tiles, list panels
-local FIELD = { 0.066, 0.066, 0.072 }   -- text inputs
-local LINE = { 0.235, 0.236, 0.25 }     -- borders and dividers
-local BTN = { 0.175, 0.176, 0.19 }
-local BTN_HOVER = { 0.24, 0.24, 0.26 }
+local C = {
+    bg = hex("0D1420"),      -- window
+    card = hex("131C2B"),    -- header, cards, inputs
+    raised = hex("1B2638"),  -- selected cards, chips, tracks
+    line = hex("2C3A52"),    -- borders
+    gold = hex("E3B04B"),
+    goldHi = hex("F3CF7A"),
+    ink = hex("14100A"),     -- text on gold
+    text = hex("EEE7D6"),
+    muted = hex("9FAABD"),
+    dim = hex("6B788E"),
+    green = hex("7FE0A8"),
+    greenLine = hex("2F6B4A"),
+    blue = hex("6FB1FF"),
+    teal = hex("5FD3C0"),
+    epic = hex("B98CFF"),
+    orange = hex("FF9B6B"),
+    red = hex("FF7A6B"),
+}
+W.C = C
+-- Older names still used around the addon.
+W.GOLD, W.GREY, W.RED, W.GREEN, W.TEXT = C.gold, C.muted, C.red, C.green, C.text
+
+-- Colour per bid type.
+W.TONE = { MS = C.gold, OS = C.blue, COS = C.teal, PASS = C.muted }
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local RADIO = "Interface\\Buttons\\UI-RadioButton"
+local MEDIA = "Interface\\AddOns\\SynisterLoot\\Media\\"
+W.CREST = MEDIA .. "Crest.tga"
 
-function W.Backdrop(f, r, g, b, a, br, bg, bb)
-    if not f.SetBackdrop then return end
-    f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
-    f:SetBackdropColor(r or BG[1], g or BG[2], b or BG[3], a or 1)
-    f:SetBackdropBorderColor(br or LINE[1], bg or LINE[2], bb or LINE[3], 1)
+function W.Hex(c)
+    return string.format("|cff%02x%02x%02x", c[1] * 255 + 0.5, c[2] * 255 + 0.5, c[3] * 255 + 0.5)
 end
 
-function W.Label(parent, text, x, y, width, font)
-    local fs = parent:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
-    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    if width then fs:SetWidth(width) end
+----------------------------------------------------------------------
+-- Fonts. The design fonts ship with the addon; /sl fonts switches to the game font.
+----------------------------------------------------------------------
+local FONTS = {
+    regular = MEDIA .. "Fonts\\BarlowSemiCondensed-Regular.ttf",
+    medium = MEDIA .. "Fonts\\BarlowSemiCondensed-Medium.ttf",
+    semi = MEDIA .. "Fonts\\BarlowSemiCondensed-SemiBold.ttf",
+    title = MEDIA .. "Fonts\\Cinzel-Bold.ttf",
+}
+
+function W.PlainFonts()
+    return type(SynisterLootDB) == "table" and SynisterLootDB.plainFonts and true or false
+end
+
+function W.SetFont(obj, weight, size)
+    if not W.PlainFonts() then
+        obj:SetFont(FONTS[weight] or FONTS.regular, size, "")
+        if obj:GetFont() then return end
+    end
+    -- Game font: slightly smaller, since it is wider than the design font.
+    obj:SetFont(STANDARD_TEXT_FONT or "Fonts\\FRIZQT__.TTF", math.max(9, size - 2), "")
+end
+
+-- style = { weight, size, colour }
+local STYLES = {
+    body = { "regular", 14, C.text },
+    strong = { "semi", 14, C.text },
+    muted = { "regular", 13, C.muted },
+    small = { "regular", 12, C.muted },
+    caps = { "medium", 11, C.muted },
+    h1 = { "semi", 19, C.text },
+    h2 = { "semi", 16, C.text },
+    num = { "semi", 17, C.text },
+    title = { "title", 15, C.gold },
+    button = { "regular", 14, C.text },
+}
+STYLES.GameFontNormalLarge = STYLES.h1
+STYLES.GameFontHighlight = STYLES.strong
+STYLES.GameFontNormal = STYLES.strong
+STYLES.GameFontHighlightSmall = STYLES.body
+STYLES.GameFontDisableSmall = STYLES.muted
+
+function W.Style(fs, style)
+    local s = STYLES[style or "body"] or STYLES.body
+    W.SetFont(fs, s[1], s[2])
+    fs:SetTextColor(s[3][1], s[3][2], s[3][3])
+    return fs
+end
+
+function W.Colour(fs, c) fs:SetTextColor(c[1], c[2], c[3]) end
+
+-- A font string with no position yet.
+function W.Text(parent, style, layer)
+    local fs = parent:CreateFontString(nil, layer or "OVERLAY")
+    W.Style(fs, style)
     fs:SetJustifyH("LEFT")
     fs:SetJustifyV("TOP")
+    if fs.SetWordWrap then fs:SetWordWrap(false) end
+    return fs
+end
+
+function W.Label(parent, text, x, y, width, style)
+    local fs = W.Text(parent, style)
+    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    if width then fs:SetWidth(width) end
     fs:SetText(text or "")
     return fs
 end
 
--- Small grey caption.
-function W.Caption(parent, text, x, y, width)
-    local fs = W.Label(parent, text, x, y, width)
-    fs:SetTextColor(W.GREY[1], W.GREY[2], W.GREY[3])
+-- Wrapping paragraph text.
+function W.Para(parent, text, x, y, width, style)
+    local fs = W.Label(parent, text, x, y, width, style or "muted")
+    if fs.SetWordWrap then fs:SetWordWrap(true) end
     return fs
 end
 
--- Section heading.
-function W.Heading(parent, text, x, y, width)
-    local fs = W.Label(parent, text, x, y, width, "GameFontHighlight")
-    fs:SetTextColor(W.TEXT[1], W.TEXT[2], W.TEXT[3])
+function W.Caption(parent, text, x, y, width) return W.Label(parent, text, x, y, width, "muted") end
+function W.Heading(parent, text, x, y, width) return W.Label(parent, text, x, y, width, "h2") end
+
+-- Small upper-case section label.
+function W.Caps(parent, text, x, y, width)
+    local fs = W.Label(parent, "", x, y, width, "caps")
+    local set = fs.SetText
+    function fs:SetText(value) set(self, tostring(value or ""):upper()) end
+    fs:SetText(text)
     return fs
 end
 
-function W.Divider(parent, x, y, width, vertical)
+function W.Divider(parent, x, y, length, vertical, colour)
+    local c = colour or C.line
     local t = parent:CreateTexture(nil, "ARTWORK")
-    t:SetColorTexture(LINE[1], LINE[2], LINE[3], 1)
+    t:SetColorTexture(c[1], c[2], c[3], 1)
     t:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    if vertical then t:SetSize(1, width) else t:SetSize(width, 1) end
+    if vertical then t:SetSize(1, length) else t:SetSize(length, 1) end
     return t
 end
 
--- A slightly lighter rectangle used to group things (stat tiles, list backgrounds).
-function W.Panel(parent, width, height, x, y)
-    local p = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+----------------------------------------------------------------------
+-- Boxes
+----------------------------------------------------------------------
+local function skin(f, bg, border)
+    if not f.SetBackdrop then return end
+    if not f.slSkinned then
+        f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+        f.slSkinned = true
+    end
+    bg, border = bg or C.card, border or C.line
+    f:SetBackdropColor(bg[1], bg[2], bg[3], 1)
+    f:SetBackdropBorderColor(border[1], border[2], border[3], 1)
+end
+W.Skin = skin
+
+function W.Backdrop(f, r, g, b)
+    skin(f, r and { r, g, b } or C.card, C.line)
+end
+
+-- A bordered rectangle: cards, tiles, table frames. kind is the frame type.
+function W.Box(parent, width, height, x, y, bg, border, kind)
+    local p = CreateFrame(kind or "Frame", nil, parent, "BackdropTemplate")
     p:SetSize(width, height)
-    p:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    W.Backdrop(p, INSET[1], INSET[2], INSET[3], 1, INSET[1], INSET[2], INSET[3])
+    if x then p:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y) end
+    skin(p, bg, border)
+    function p:SetColours(newBg, newBorder) skin(self, newBg, newBorder) end
     return p
+end
+W.Panel = W.Box
+
+-- A row of equal tiles with a caption and a number (EP / GP / PR / CP).
+function W.Tiles(parent, names, width, x, y, tileBg)
+    local frame = W.Box(parent, width, 50, x, y, C.line, C.line)
+    local values = {}
+    local n = #names
+    local inner = width - (n + 1)
+    local left = 1
+    for i, name in ipairs(names) do
+        local w = (i == n) and (width - 1 - left) or math.floor(inner / n)
+        local tile = CreateFrame("Frame", nil, frame)
+        tile:SetSize(w, 48)
+        tile:SetPoint("TOPLEFT", frame, "TOPLEFT", left, -1)
+        local bg = tile:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints(tile)
+        local c = tileBg or C.card
+        bg:SetColorTexture(c[1], c[2], c[3], 1)
+        W.Caps(tile, name, 10, -7, w - 14)
+        values[name] = W.Label(tile, "", 10, -22, w - 14, "num")
+        left = left + w + 1
+    end
+    frame.values = values
+    return frame
 end
 
 ----------------------------------------------------------------------
 -- Buttons
 ----------------------------------------------------------------------
 local function paintButton(b)
-    if not b.SetBackdropColor then return end
     if b.slOff then
-        b:SetBackdropColor(0.13, 0.13, 0.14, 1)
-        b:SetBackdropBorderColor(0.18, 0.18, 0.19, 1)
-        b.text:SetTextColor(0.40, 0.40, 0.42)
-    elseif b.slPrimary then
-        local k = b.slHover and 1.12 or 1
-        b:SetBackdropColor(math.min(1, W.GOLD[1] * k), math.min(1, W.GOLD[2] * k), math.min(1, W.GOLD[3] * k), 1)
-        b:SetBackdropBorderColor(W.GOLD[1], W.GOLD[2], W.GOLD[3], 1)
-        b.text:SetTextColor(0.08, 0.07, 0.05)
+        skin(b, b.slStyle == "ghost" and C.bg or C.card, C.raised)
+        W.Colour(b.text, C.dim)
+    elseif b.slStyle == "primary" then
+        skin(b, b.slHover and C.goldHi or C.gold, C.goldHi)
+        W.Colour(b.text, C.ink)
     elseif b.slSelected then
-        b:SetBackdropColor(0.21, 0.19, 0.15, 1)
-        b:SetBackdropBorderColor(W.GOLD[1], W.GOLD[2], W.GOLD[3], 1)
-        b.text:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3])
+        skin(b, C.raised, C.gold)
+        W.Colour(b.text, C.text)
     else
-        local c = b.slHover and BTN_HOVER or BTN
-        b:SetBackdropColor(c[1], c[2], c[3], 1)
-        b:SetBackdropBorderColor(0.28, 0.28, 0.30, 1)
-        b.text:SetTextColor(W.TEXT[1], W.TEXT[2], W.TEXT[3])
+        local bg = b.slStyle == "ghost" and C.bg or C.card
+        skin(b, b.slHover and C.raised or bg, C.line)
+        W.Colour(b.text, C.text)
     end
 end
 
--- style: nil = normal, "primary" = the main action of a window (gold).
-function W.Button(parent, text, width, x, y, onClick, style)
+-- style: nil = normal, "primary" = the window's main action (gold), "ghost" = outline only.
+function W.Button(parent, text, width, x, y, onClick, style, height)
     local b = CreateFrame("Button", nil, parent, "BackdropTemplate")
-    b:SetSize(width, 24)
-    b:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    if b.SetBackdrop then b:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 }) end
-    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b:SetSize(width, height or 28)
+    if x then b:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y) end
+    b.slStyle = style
+    b.text = b:CreateFontString(nil, "OVERLAY")
+    W.SetFont(b.text, style == "primary" and "semi" or "regular", style == "primary" and 15 or 14)
     b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
     b.text:SetText(text)
-    b.slPrimary = style == "primary"
     function b:SetText(value) self.text:SetText(value) end
     function b:GetText() return self.text:GetText() end
+    function b:SetSelected(on)
+        self.slSelected = on and true or false
+        paintButton(self)
+    end
     b:SetScript("OnClick", onClick)
     b:SetScript("OnEnter", function(self) self.slHover = true paintButton(self) end)
     b:SetScript("OnLeave", function(self) self.slHover = false paintButton(self) end)
@@ -115,59 +239,116 @@ function W.Button(parent, text, width, x, y, onClick, style)
     return b
 end
 
--- A tab is a button that stays clickable and shows which one is selected.
-function W.Tab(parent, text, width, x, y, onClick)
-    local b = W.Button(parent, text, width, x, y, onClick)
-    b:SetHeight(28)
+-- A selectable card with a title and a line of detail (import scope, etc).
+function W.ChoiceCard(parent, title, detail, width, x, y, onClick)
+    local b = W.Box(parent, width, 48, x, y, C.card, C.line, "Button")
+    b.title = W.Label(b, title, 12, -8, width - 24, "strong")
+    b.detail = W.Label(b, detail, 12, -26, width - 24, "small")
+    function b:SetSelected(on)
+        if on then skin(self, C.raised, C.gold) else skin(self, C.card, C.line) end
+    end
+    b:SetScript("OnClick", onClick)
+    return b
+end
+
+-- Underline tab for the bar under the header. Width follows the text.
+function W.Tab(parent, text, x, y, onClick)
+    local b = CreateFrame("Button", nil, parent)
+    b.text = b:CreateFontString(nil, "OVERLAY")
+    W.SetFont(b.text, "regular", 15)
+    b.text:SetText(text)
+    b:SetSize((b.text:GetStringWidth() or 60) + 26, 36)
+    b:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
+    b.line = b:CreateTexture(nil, "OVERLAY")
+    b.line:SetColorTexture(C.gold[1], C.gold[2], C.gold[3], 1)
+    b.line:SetHeight(2)
+    b.line:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 0, 0)
+    b.line:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", 0, 0)
+    local function paint()
+        if b.slSelected then
+            W.SetFont(b.text, "semi", 15)
+            W.Colour(b.text, C.gold)
+            b.line:Show()
+        else
+            W.SetFont(b.text, "regular", 15)
+            W.Colour(b.text, b.slHover and C.text or C.muted)
+            b.line:Hide()
+        end
+    end
     function b:SetSelected(on)
         self.slSelected = on and true or false
-        paintButton(self)
+        paint()
     end
+    b:SetScript("OnClick", onClick)
+    b:SetScript("OnEnter", function(self) self.slHover = true paint() end)
+    b:SetScript("OnLeave", function(self) self.slHover = false paint() end)
+    paint()
     return b
 end
 
 ----------------------------------------------------------------------
 -- Inputs
 ----------------------------------------------------------------------
-function W.Edit(parent, width, x, y, numeric)
+function W.Edit(parent, width, x, y, numeric, placeholder)
     local e = CreateFrame("EditBox", nil, parent, "BackdropTemplate")
-    e:SetSize(width + 4, 22)
+    e:SetSize(width, 28)
     e:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    W.Backdrop(e, FIELD[1], FIELD[2], FIELD[3], 1)
-    e:SetFontObject(GameFontHighlightSmall)
-    e:SetTextInsets(6, 6, 0, 0)
+    skin(e, C.card, C.line)
+    W.SetFont(e, "regular", 14)
+    e:SetTextColor(C.text[1], C.text[2], C.text[3])
+    e:SetTextInsets(8, 8, 0, 0)
     e:SetAutoFocus(false)
     if numeric then e:SetNumeric(true) end
+    if placeholder then
+        e.hint = W.Label(e, placeholder, 8, -7, width - 16, "muted")
+        W.Colour(e.hint, C.dim)
+    end
+    local function hint(self)
+        if self.hint then
+            if (self:GetText() or "") == "" and not self.slFocus then self.hint:Show() else self.hint:Hide() end
+        end
+    end
     e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     e:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     e:SetScript("OnEditFocusGained", function(self)
-        if self.SetBackdropBorderColor then self:SetBackdropBorderColor(W.GOLD[1], W.GOLD[2], W.GOLD[3], 1) end
+        self.slFocus = true
+        skin(self, C.card, C.gold)
+        hint(self)
     end)
     e:SetScript("OnEditFocusLost", function(self)
-        if self.SetBackdropBorderColor then self:SetBackdropBorderColor(LINE[1], LINE[2], LINE[3], 1) end
+        self.slFocus = false
+        skin(self, C.card, C.line)
+        hint(self)
+    end)
+    e:SetScript("OnTextChanged", function(self)
+        hint(self)
+        if self.onChange then self.onChange(self) end
     end)
     return e
 end
 
 -- Multi-line paste box that scrolls with the mouse wheel. Returns the edit box.
 function W.TextArea(parent, width, height, x, y)
-    local box = W.Panel(parent, width, height, x, y)
-    W.Backdrop(box, FIELD[1], FIELD[2], FIELD[3], 1)
+    local box = W.Box(parent, width, height, x, y, C.card, C.line)
     local scroll = CreateFrame("ScrollFrame", nil, box)
-    scroll:SetPoint("TOPLEFT", box, "TOPLEFT", 6, -6)
-    scroll:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -6, 6)
+    scroll:SetPoint("TOPLEFT", box, "TOPLEFT", 8, -8)
+    scroll:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -8, 8)
     local input = CreateFrame("EditBox", nil, scroll)
     input:SetMultiLine(true)
     input:SetAutoFocus(false)
-    input:SetFontObject(ChatFontNormal or GameFontHighlightSmall)
-    input:SetWidth(width - 14)
-    input:SetHeight(height - 12)
+    W.SetFont(input, "regular", 13)
+    input:SetTextColor(C.text[1], C.text[2], C.text[3])
+    input:SetWidth(width - 18)
+    input:SetHeight(height - 16)
     input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    input:SetScript("OnEditFocusGained", function() skin(box, C.card, C.gold) end)
+    input:SetScript("OnEditFocusLost", function() skin(box, C.card, C.line) end)
     scroll:SetScrollChild(input)
     local pos = 0
     scroll:EnableMouseWheel(true)
     scroll:SetScript("OnMouseWheel", function(self, delta)
-        local range = math.max(0, (input:GetHeight() or 0) - (height - 12))
+        local range = math.max(0, (input:GetHeight() or 0) - (height - 16))
         pos = math.max(0, math.min(range, pos - delta * 28))
         self:SetVerticalScroll(pos)
     end)
@@ -177,32 +358,20 @@ function W.TextArea(parent, width, height, x, y)
     return input
 end
 
--- Tick box, or a round option button when radio is true.
-function W.Check(parent, text, x, y, onClick, radio)
-    local c = CreateFrame("CheckButton", nil, parent, (not radio) and "BackdropTemplate" or nil)
+function W.Check(parent, text, x, y, onClick)
+    local c = CreateFrame("CheckButton", nil, parent, "BackdropTemplate")
     c:SetSize(16, 16)
     c:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    if radio then
-        c:SetNormalTexture(RADIO)
-        c:SetCheckedTexture(RADIO)
-        c:SetHighlightTexture(RADIO)
-        local n, k, h = c:GetNormalTexture(), c:GetCheckedTexture(), c:GetHighlightTexture()
-        if n then n:SetTexCoord(0, 0.25, 0, 1) end
-        if k then k:SetTexCoord(0.25, 0.5, 0, 1) end
-        if h then h:SetTexCoord(0.5, 0.75, 0, 1) end
-    else
-        W.Backdrop(c, FIELD[1], FIELD[2], FIELD[3], 1, 0.34, 0.34, 0.36)
-        c:SetCheckedTexture(WHITE)
-        local k = c:GetCheckedTexture()
-        if k then
-            k:ClearAllPoints()
-            k:SetPoint("TOPLEFT", c, "TOPLEFT", 4, -4)
-            k:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -4, 4)
-            k:SetVertexColor(W.GOLD[1], W.GOLD[2], W.GOLD[3], 1)
-        end
+    skin(c, C.card, C.muted)
+    c:SetCheckedTexture(WHITE)
+    local k = c:GetCheckedTexture()
+    if k then
+        k:ClearAllPoints()
+        k:SetPoint("TOPLEFT", c, "TOPLEFT", 4, -4)
+        k:SetPoint("BOTTOMRIGHT", c, "BOTTOMRIGHT", -4, 4)
+        k:SetVertexColor(C.gold[1], C.gold[2], C.gold[3], 1)
     end
-    c.label = W.Label(parent, text, x + 24, y - 2)
-    -- Clicking the words works too.
+    c.label = W.Label(parent, text, x + 24, y - 1)
     local hit = CreateFrame("Button", nil, parent)
     hit:SetPoint("TOPLEFT", c, "TOPRIGHT", 0, 2)
     hit:SetPoint("BOTTOMRIGHT", c.label, "BOTTOMRIGHT", 0, -3)
@@ -213,22 +382,36 @@ function W.Check(parent, text, x, y, onClick, radio)
     return c
 end
 
+-- The round marker on a bid option. ring:Set(colour, filled)
+function W.Ring(parent)
+    local t = parent:CreateTexture(nil, "ARTWORK")
+    t:SetTexture(RADIO)
+    t:SetSize(18, 18)
+    if t.SetDesaturated then t:SetDesaturated(true) end
+    function t:Set(colour, filled)
+        if filled then self:SetTexCoord(0.25, 0.5, 0, 1) else self:SetTexCoord(0, 0.25, 0, 1) end
+        self:SetVertexColor(colour[1], colour[2], colour[3], 1)
+    end
+    t:Set(C.muted, false)
+    return t
+end
+
 ----------------------------------------------------------------------
--- Status badge: pill:Set("Bidding open", "green"), pill:Set(nil) hides it.
+-- Badges, chips, progress
 ----------------------------------------------------------------------
 local PILL = {
-    green = { 0.06, 0.20, 0.11, 0.35, 0.85, 0.48 },
-    gold = { 0.22, 0.17, 0.07, 0.84, 0.69, 0.42 },
-    red = { 0.26, 0.09, 0.07, 1.0, 0.50, 0.44 },
-    grey = { 0.18, 0.18, 0.20, 0.70, 0.70, 0.72 },
+    green = { C.green, C.greenLine },
+    gold = { C.gold, hex("7A5E26") },
+    red = { C.red, hex("7A3A33") },
+    grey = { C.muted, C.line },
 }
 
+-- Outlined status badge: pill:Set("Bidding open", "green"); pill:Set(nil) hides it.
 function W.Pill(parent, point, relPoint, x, y)
-    local p = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    p:SetSize(60, 18)
+    local p = W.Box(parent, 60, 20, nil, nil, C.card, C.line)
     p:SetPoint(point, parent, relPoint or point, x, y)
-    if p.SetBackdrop then p:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 }) end
-    p.text = p:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    p.text = p:CreateFontString(nil, "OVERLAY")
+    W.SetFont(p.text, "semi", 12)
     p.text:SetPoint("CENTER", p, "CENTER", 0, 0)
     function p:Set(text, kind)
         if not text or text == "" then
@@ -237,23 +420,97 @@ function W.Pill(parent, point, relPoint, x, y)
         end
         local c = PILL[kind or "grey"] or PILL.grey
         self.text:SetText(text)
-        self.text:SetTextColor(c[4], c[5], c[6])
-        if self.SetBackdropColor then
-            self:SetBackdropColor(c[1], c[2], c[3], 1)
-            self:SetBackdropBorderColor(c[4] * 0.45, c[5] * 0.45, c[6] * 0.45, 1)
-        end
-        self:SetWidth((self.text:GetStringWidth() or 44) + 16)
+        W.Colour(self.text, c[1])
+        skin(self, C.card, c[2])
+        self:SetWidth((self.text:GetStringWidth() or 44) + 18)
         self:Show()
     end
     p:Hide()
     return p
 end
 
+-- A row of small tags that wraps. chips:Set({ { text, kind }, ... }); kind: nil | "gold" | "muted"
+function W.Chips(parent, width, x, y, maxRows)
+    local holder = CreateFrame("Frame", nil, parent)
+    holder:SetSize(width, 22 * (maxRows or 1) + 4 * ((maxRows or 1) - 1))
+    holder:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    local pool = {}
+    function holder:Set(items)
+        local cx, row = 0, 0
+        local shown = 0
+        for i, item in ipairs(items) do
+            local chip = pool[i]
+            if not chip then
+                chip = W.Box(holder, 40, 22, nil, nil, C.raised, C.raised)
+                chip.text = chip:CreateFontString(nil, "OVERLAY")
+                W.SetFont(chip.text, "regular", 13)
+                chip.text:SetPoint("CENTER", chip, "CENTER", 0, 0)
+                pool[i] = chip
+            end
+            local kind = item[2]
+            chip.text:SetText(item[1])
+            if kind == "gold" then
+                skin(chip, C.bg, C.gold)
+                W.Colour(chip.text, C.gold)
+            elseif kind == "muted" then
+                skin(chip, C.bg, C.line)
+                W.Colour(chip.text, C.muted)
+            else
+                skin(chip, C.raised, C.raised)
+                W.Colour(chip.text, C.text)
+            end
+            local w = (chip.text:GetStringWidth() or 50) + 16
+            if cx > 0 and cx + w > width then
+                cx, row = 0, row + 1
+            end
+            if row >= (maxRows or 1) then
+                chip:Hide()
+            else
+                chip:SetWidth(w)
+                chip:ClearAllPoints()
+                chip:SetPoint("TOPLEFT", holder, "TOPLEFT", cx, -row * 26)
+                chip:Show()
+                shown = shown + 1
+                cx = cx + w + 6
+            end
+        end
+        for i = #items + 1, #pool do pool[i]:Hide() end
+        return shown
+    end
+    return holder
+end
+
+-- Thin countdown bar: bar:Set(0..1)
+function W.Progress(parent, width, x, y)
+    local track = CreateFrame("Frame", nil, parent)
+    track:SetSize(width, 4)
+    track:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    local bg = track:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints(track)
+    bg:SetColorTexture(C.raised[1], C.raised[2], C.raised[3], 1)
+    local fill = track:CreateTexture(nil, "ARTWORK")
+    fill:SetPoint("TOPLEFT", track, "TOPLEFT", 0, 0)
+    fill:SetHeight(4)
+    function track:Set(fraction, colour)
+        fraction = math.max(0, math.min(1, fraction or 0))
+        local c = colour or C.gold
+        fill:SetColorTexture(c[1], c[2], c[3], 1)
+        if fraction <= 0 then
+            fill:Hide()
+        else
+            fill:SetWidth(math.max(1, width * fraction))
+            fill:Show()
+        end
+    end
+    track:Set(0)
+    return track
+end
+
 ----------------------------------------------------------------------
 -- Windows
 ----------------------------------------------------------------------
 W.windows = {}
-W.HEADER = 42 -- height of the title area; content starts below it
+W.HEADER = 46 -- height of the title bar; content starts below it
 
 local function savedPositions()
     if type(SynisterLootDB) ~= "table" then return nil end
@@ -284,9 +541,9 @@ function W.ResetWindows()
 end
 
 -- default = { point, relativePoint, x, y } on UIParent; the player's own placement is remembered.
--- Windows are opaque and each one comes fully to the front when shown or clicked, so two open
--- windows never show through one another. strata lets the bid window sit above the others.
-function W.Window(name, title, width, height, escapeCloses, default, strata)
+-- Windows are opaque and each one comes fully to the front when shown or clicked.
+-- strata lets the bid window sit above the others.
+function W.Window(name, subtitle, width, height, escapeCloses, default, strata)
     local f = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
     f.slName = name
     f.slDefault = default or { "CENTER", "CENTER", 0, 0 }
@@ -295,11 +552,11 @@ function W.Window(name, title, width, height, escapeCloses, default, strata)
     f:SetFrameStrata(strata or "MEDIUM")
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
-    W.Backdrop(f, BG[1], BG[2], BG[3], 1, 0.30, 0.29, 0.27)
+    skin(f, C.bg, C.line)
     local fill = f:CreateTexture(nil, "BACKGROUND")
     fill:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
     fill:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
-    fill:SetColorTexture(BG[1], BG[2], BG[3], 1)
+    fill:SetColorTexture(C.bg[1], C.bg[2], C.bg[3], 1)
     f:EnableMouse(true)
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
@@ -320,22 +577,35 @@ function W.Window(name, title, width, height, escapeCloses, default, strata)
     end)
     W.windows[#W.windows + 1] = f
 
-    f.title = W.Label(f, title, 16, -14, width - 60, "GameFontNormalLarge")
-    f.title:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3])
+    -- Title bar: crest, name, optional subtitle, close.
+    local bar = f:CreateTexture(nil, "BORDER")
+    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    bar:SetHeight(W.HEADER - 1)
+    bar:SetColorTexture(C.card[1], C.card[2], C.card[3], 1)
     W.Divider(f, 1, -W.HEADER, width - 2)
+    local crest = f:CreateTexture(nil, "ARTWORK")
+    crest:SetTexture(W.CREST)
+    crest:SetSize(34, 34)
+    crest:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -6)
+    f.title = W.Label(f, "SYNISTER LOOT", 52, -15, nil, "title")
+    f.subtitle = W.Text(f, "muted")
+    f.subtitle:SetPoint("LEFT", f.title, "RIGHT", 12, 0)
+    f.subtitle:SetText(subtitle or "")
+    function f:SetSubtitle(text) self.subtitle:SetText(text or "") end
 
-    local close = CreateFrame("Button", nil, f)
-    close:SetSize(26, 26)
-    close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, -8)
+    local close = W.Box(f, 26, 26, nil, nil, C.card, C.line, "Button")
+    close:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -10)
     local x = close:CreateTexture(nil, "ARTWORK")
     x:SetTexture("Interface\\Buttons\\UI-StopButton")
-    x:SetSize(14, 14)
+    x:SetSize(12, 12)
     x:SetPoint("CENTER", close, "CENTER", 0, 0)
-    x:SetVertexColor(0.65, 0.65, 0.67)
+    x:SetVertexColor(C.muted[1], C.muted[2], C.muted[3])
     close:SetScript("OnEnter", function() x:SetVertexColor(1, 1, 1) end)
-    close:SetScript("OnLeave", function() x:SetVertexColor(0.65, 0.65, 0.67) end)
+    close:SetScript("OnLeave", function() x:SetVertexColor(C.muted[1], C.muted[2], C.muted[3]) end)
     close:SetScript("OnClick", function() f:Hide() end)
-    f.close = close
+    f.closeButton = close
+    f.pill = W.Pill(f, "TOPRIGHT", "TOPRIGHT", -46, -13)
 
     if escapeCloses and UISpecialFrames then tinsert(UISpecialFrames, name) end
     f:Hide()
@@ -346,37 +616,63 @@ end
 -- Tables
 ----------------------------------------------------------------------
 -- Adds text columns to a row: cols = { { width, "LEFT"|"RIGHT"|"CENTER" }, ... }
-function W.Columns(row, cols, font)
+function W.Columns(row, cols, style)
     row.cells = {}
-    local x = 6
+    local x = 0
     for i, col in ipairs(cols) do
-        local fs = row:CreateFontString(nil, "OVERLAY", font or "GameFontHighlightSmall")
-        fs:SetPoint("LEFT", row, "LEFT", x, 0)
-        fs:SetWidth(col[1] - 8)
+        local fs = W.Text(row, style or "body")
+        fs:SetPoint("LEFT", row, "LEFT", x + 12, 0)
+        fs:SetWidth(col[1] - 24)
         fs:SetJustifyH(col[2] or "LEFT")
-        if fs.SetWordWrap then fs:SetWordWrap(false) end
+        fs:SetJustifyV("MIDDLE")
         row.cells[i] = fs
         x = x + col[1]
     end
 end
 
--- Column headings: small grey text with a line underneath.
-function W.ColumnHead(parent, cols, titles, x, y, width)
+-- Column headings on a darker strip. onSort(index) makes them clickable.
+function W.ColumnHead(parent, cols, titles, x, y, width, onSort)
     local head = CreateFrame("Frame", nil, parent)
-    head:SetSize(width, 18)
+    head:SetSize(width, 28)
     head:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
-    W.Columns(head, cols)
+    local bg = head:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints(head)
+    bg:SetColorTexture(C.card[1], C.card[2], C.card[3], 1)
+    W.Columns(head, cols, "caps")
+    local left = 0
     for i, text in ipairs(titles) do
-        head.cells[i]:SetText(text)
-        head.cells[i]:SetTextColor(W.GREY[1], W.GREY[2], W.GREY[3])
+        head.cells[i]:SetText(text:upper())
+        if onSort then
+            local b = CreateFrame("Button", nil, head)
+            b:SetSize(cols[i][1], 28)
+            b:SetPoint("TOPLEFT", head, "TOPLEFT", left, 0)
+            b:SetScript("OnClick", function() onSort(i) end)
+        end
+        left = left + cols[i][1]
     end
-    W.Divider(parent, x, y - 19, width)
+    function head:Mark(index)
+        for i, cell in ipairs(self.cells) do W.Colour(cell, i == index and C.gold or C.muted) end
+    end
+    W.Divider(parent, x, y - 28, width)
     return head
+end
+
+-- A bordered table: heading strip plus a scrolling list. Returns list, head.
+function W.Table(parent, cols, titles, width, height, rowHeight, x, y, build, fill, onSort)
+    local frame = W.Box(parent, width, height, x, y, C.bg, C.line)
+    local head = W.ColumnHead(frame, cols, titles, 1, -1, width - 2, onSort)
+    local list = W.List(frame, width - 2, height - 31, rowHeight, 1, -30, function(row)
+        W.Columns(row, cols)
+        if build then build(row) end
+    end, fill)
+    list.frame = frame
+    return list, head
 end
 
 -- A scrolling list of pooled rows. build(row) runs once per row, fill(row, item, index) on refresh.
 -- Scrolls with the mouse wheel; a thin bar on the right shows the position.
-function W.List(parent, width, height, rowHeight, x, y, build, fill)
+-- plain = true leaves out the row lines and highlight (for lists of cards).
+function W.List(parent, width, height, rowHeight, x, y, build, fill, plain)
     local scroll = CreateFrame("ScrollFrame", nil, parent)
     scroll:SetSize(width, height)
     scroll:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
@@ -389,7 +685,7 @@ function W.List(parent, width, height, rowHeight, x, y, build, fill)
     bar:SetPoint("TOPRIGHT", scroll, "TOPRIGHT", 0, 0)
     bar:SetFrameLevel((scroll:GetFrameLevel() or 0) + 6)
     local thumb = bar:CreateTexture(nil, "OVERLAY")
-    thumb:SetColorTexture(0.42, 0.42, 0.45, 1)
+    thumb:SetColorTexture(C.muted[1], C.muted[2], C.muted[3], 0.6)
     thumb:SetWidth(3)
 
     local pos, contentHeight = 0, height
@@ -420,21 +716,23 @@ function W.List(parent, width, height, rowHeight, x, y, build, fill)
             local row = rows[i]
             if not row then
                 row = CreateFrame("Button", nil, child)
-                row:SetSize(width - 6, rowHeight)
+                row:SetSize(width, rowHeight)
                 row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(i - 1) * rowHeight)
                 local sel = row:CreateTexture(nil, "BACKGROUND")
                 sel:SetAllPoints(row)
-                sel:SetColorTexture(W.GOLD[1], W.GOLD[2], W.GOLD[3], 0.16)
+                sel:SetColorTexture(C.raised[1], C.raised[2], C.raised[3], 1)
                 sel:Hide()
                 row.selected = sel
-                local line = row:CreateTexture(nil, "BORDER")
-                line:SetColorTexture(1, 1, 1, 0.05)
-                line:SetHeight(1)
-                line:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
-                line:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0)
-                row:SetHighlightTexture(WHITE)
-                local hl = row:GetHighlightTexture()
-                if hl then hl:SetVertexColor(1, 1, 1, 0.05) end
+                if not plain then
+                    local line = row:CreateTexture(nil, "BORDER")
+                    line:SetColorTexture(C.line[1], C.line[2], C.line[3], 1)
+                    line:SetHeight(1)
+                    line:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+                    line:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0)
+                    row:SetHighlightTexture(WHITE)
+                    local hl = row:GetHighlightTexture()
+                    if hl then hl:SetVertexColor(1, 1, 1, 0.04) end
+                end
                 build(row)
                 rows[i] = row
             end

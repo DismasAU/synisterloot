@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 0.2.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 0.4.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 ## Install
 
@@ -36,7 +36,7 @@ Equal PR (or equal CP bids) is settled by a random roll that each bid is given w
 ## Points
 
 - **PR = EP / (Base GP + gear GP)**. Base GP defaults to 1000 and is never decayed.
-- **EP** is awarded by officers: to the whole group from the Officer tab or `/sl ep`, and after a raid boss kill the Master Looter is asked whether to award the boss EP.
+- **EP** is awarded by officers: to the whole group from the Raid tab or `/sl ep`, and after a raid boss kill the Master Looter is asked whether to award the boss EP.
 - **GP** is added when an item is won.
 - **CP (Cosmetic Points)** is a separate balance for mounts, pets and appearances. It never affects PR and never decays. Minimum bid 10, in steps of 5, never more than you have.
 - Every change is a ledger entry (History tab). Officers can reverse an entry, which adds a new entry rather than deleting the old one.
@@ -79,7 +79,7 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 1. The addon loads with no Lua error and prints its version.
 2. `/sl diag`: your name (with surname) is right, your guild and rank index are shown, and "officer" is true for an officer.
 3. `/sl` opens; all four tabs open.
-4. Officer tab: award yourself 2400 EP and 100 CP. Standings update. `/reload`, and they are still there.
+4. Raid tab: award yourself 2400 EP and 100 CP. Standings update. `/reload`, and they are still there.
 5. `/sl test`, then `/sl add` with a shift-clicked epic. Start bidding: your bidding window opens. Submit Main Spec. Award: you are asked to confirm a manual hand-over, then GP is charged and the result is printed.
 6. History shows the award; reverse it with a reason.
 7. BiS Manager: paste the contents of `Tests/arms-oxm-v2.txt`, Preview, Save. `/sl bis find 12640` reports Warrior - Arms, and the tooltip for that item shows it.
@@ -127,3 +127,12 @@ Tests simulate several clients on one fake network. They need Lua 5.1:
 lua Tests/run.lua          # with a Lua 5.1 interpreter
 python Tests/run.py        # or: pip install lupa
 ```
+
+## Interface design
+
+The windows follow the design files in `UX Pass/` (plus `BisManager.dc.html`, `canvas.json`, `assets/` and `_runtime/`, which are the design export and are not loaded by the game). The addon ships what it needs in `Media/`:
+
+- `Media/Crest.tga` - the guild crest, converted from `assets/`.
+- `Media/Fonts/` - Barlow Semi Condensed and Cinzel, both under the SIL Open Font License (licence texts alongside).
+
+New files in `Media/` are only picked up after a full game restart, not `/reload`. If text is missing or hard to read, `/sl fonts` switches to the game's own font.

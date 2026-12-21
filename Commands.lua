@@ -22,6 +22,7 @@ local HELP = {
     "/sl price [SLOT value] - show or change slot GP prices   /sl itemgp <item> <value>",
     "/sl test - toggle test mode   /sl sync - sync now   /sl diag - client diagnostics",
     "/sl resetwindows - move the windows back to their default positions",
+    "/sl fonts - switch between the Synister Loot fonts and the game's own font",
 }
 
 local function officer()
@@ -103,7 +104,7 @@ local function handle(msg)
     elseif cmd == "history" then
         SL.MainWindow:Show("History")
     elseif cmd == "officer" then
-        SL.MainWindow:Show("Officer")
+        SL.MainWindow:Show("Raid")
     elseif cmd == "help" then
         for _, line in ipairs(HELP) do SL.Print(line) end
     elseif cmd == "ml" or cmd == "loot" then
@@ -193,6 +194,10 @@ local function handle(msg)
         SL.Print("Debug output " .. (SL.debug and "on." or "off."))
     elseif cmd == "diag" then
         diag()
+    elseif cmd == "fonts" then
+        SynisterLootDB.plainFonts = (not SynisterLootDB.plainFonts) or nil
+        SL.Print((SynisterLootDB.plainFonts and "Using the game's own font." or "Using the Synister Loot fonts.")
+            .. " Type /reload to apply.")
     elseif cmd == "resetwindows" then
         SL.W.ResetWindows()
         SL.Print("Windows moved back to their default positions.")

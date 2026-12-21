@@ -1,16 +1,37 @@
--- Main window: Standings, History, Officer tools and the BiS Manager.
+-- Main window (design: UX Pass/Standings.dc.html): Standings, Loot, Raid, History, BiS, Settings.
 local _, SL = ...
 local W = SL.W
+local C = W.C
 local Main = SL:NewModule("MainWindow")
+
+local DOT = " \194\183 "
+local WIDTH, HEIGHT = 940, 600
+local PW, PH = 908, 490 -- content area
 
 local frame
 local panels, tabs = {}, {}
 local current = "Standings"
 local sortKey = "pr"
+local search = ""
 local selectedTx
+local historyFilter
 
-local STAND_COLS = { { 228 }, { 120 }, { 90, "RIGHT" }, { 90, "RIGHT" }, { 90, "RIGHT" }, { 84, "RIGHT" } }
-local HIST_COLS = { { 96 }, { 64 }, { 150 }, { 120 }, { 272 } }
+local ORDER = { "Standings", "Loot", "Raid", "History", "BiS", "Settings" }
+local SUBTITLE = {
+    Standings = "Fair loot. Rewarded effort. Guild progression.",
+    Loot = "Loot awards",
+    Raid = "Raid points" .. DOT .. "officers only",
+    History = "Every change, newest first",
+    BiS = "BiS Manager",
+    Settings = "Settings",
+}
+local ALIAS = { Officer = "Raid" }
+
+local STAND_COLS = { { 50, "RIGHT" }, { 230 }, { 140 }, { 138 }, { 90, "RIGHT" }, { 90, "RIGHT" }, { 90, "RIGHT" },
+    { 80, "RIGHT" } }
+local STAND_KEYS = { nil, "name", nil, nil, "ep", "gp", "pr", "cp" }
+local HIST_COLS = { { 110 }, { 84 }, { 170 }, { 150 }, { 394 } }
+local LOOT_COLS = { { 110 }, { 330 }, { 190 }, { 130 }, { 148, "RIGHT" } }
 local KIND_LABEL = { EP = "EP", GP = "GP", CP = "CP", ADJ = "Adjust", AWARD = "Loot", DECAY = "Decay", REV = "Reversal" }
 
 local function className(file)
@@ -19,59 +40,115 @@ local function className(file)
     return names and names[file] or (file:sub(1, 1) .. file:sub(2):lower())
 end
 
+local function when(t)
+    return date and date("%d %b %H:%M", t) or tostring(t)
+end
+
+----------------------------------------------------------------------
+-- Standings
 ----------------------------------------------------------------------
 local function buildStandings(p)
-    local head = CreateFrame("Frame", nil, p)
-    head:SetSize(708, 18)
-    head:SetPoint("TOPLEFT", p, "TOPLEFT", 0, 0)
-    local x = 0
-    p.heads = {}
-    for i, col in ipairs({ { "Character", "name", 228 }, { "Class", nil, 120 }, { "EP", "ep", 90 },
-        { "GP", "gp", 90 }, { "PR", "pr", 90 }, { "CP", "cp", 84 } }) do
-        local b = CreateFrame("Button", nil, head)
-        b:SetSize(col[3], 18)
-        b:SetPoint("LEFT", head, "LEFT", x, 0)
-        local fs = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-        fs:SetPoint("LEFT", b, "LEFT", 6, 0)
-        fs:SetPoint("RIGHT", b, "RIGHT", -2, 0)
-        fs:SetJustifyH(i <= 2 and "LEFT" or "RIGHT")
-        fs:SetText(col[1])
-        b.label, b.key = fs, col[2]
-        p.heads[i] = b
-        if col[2] then
-            b:SetScript("OnClick", function()
-                sortKey = col[2]
-                Main:Refresh()
-            end)
-        end
-        x = x + col[3]
+    W.Label(p, "Guild standings", 0, -2, 400, "h1")
+    W.Label(p, "Find", 668, -8, 30, "muted")
+    local find = W.Edit(p, 200, 708, -1, false, "Character or class")
+    find.onChange = function(self)
+        search = (self:GetText() or ""):lower()
+        if p.refresh then p.refresh() end
     end
-    W.Divider(p, 0, -19, 708)
-    p.list = W.List(p, 708, 374, 22, 0, -22,
-        function(row) W.Columns(row, STAND_COLS) end,
+
+    local head
+    p.list, head = W.Table(p, STAND_COLS, { "#", "Character", "Class", "Rank", "EP", "GP", "PR", "CP" }, PW, 423, 28,
+        0, -40,
+        function(row)
+            W.Style(row.cells[2], "strong")
+            row:SetScript("OnClick", function(self)
+                historyFilter = self.item.name
+                Main:Show("History")
+            end)
+        end,
         function(row, m)
             local c = row.cells
-            c[1]:SetText(SL.ClassColor(m.class, m.name))
-            c[2]:SetText(className(m.class))
-            c[3]:SetText(SL.FormatInt(m.ep))
-            c[4]:SetText(SL.FormatInt(m.gp))
-            c[5]:SetText(SL.FormatPR(m.pr))
-            c[6]:SetText(SL.FormatInt(m.cp))
+            c[1]:SetText(tostring(m.place))
+            W.Colour(c[1], C.muted)
+            c[2]:SetText(SL.ClassColor(m.class, m.name))
+            c[3]:SetText(className(m.class))
+            c[4]:SetText(m.rank)
+            W.Colour(c[4], C.muted)
+            c[5]:SetText(SL.FormatInt(m.ep))
+            c[6]:SetText(SL.FormatInt(m.gp))
+            c[7]:SetText(SL.FormatPR(m.pr))
+            W.Colour(c[7], C.gold)
+            c[8]:SetText(SL.FormatInt(m.cp))
+            W.Colour(c[8], C.teal)
             if m.name == SL.me then row.selected:Show() else row.selected:Hide() end
+        end,
+        function(index)
+            if STAND_KEYS[index] then
+                sortKey = STAND_KEYS[index]
+                Main:Refresh()
+            end
         end)
-    p.foot = W.Caption(p, "", 0, -404, 708)
+    p.footLeft = W.Label(p, "", 0, -472, 500, "muted")
+    local right = W.Label(p, "Click a column to sort" .. DOT .. "click a character for their history", 408, -472, 500,
+        "muted")
+    right:SetJustifyH("RIGHT")
+
     p.refresh = function()
-        for _, b in ipairs(p.heads) do
-            local c = (b.key == sortKey) and W.GOLD or W.GREY
-            b.label:SetTextColor(c[1], c[2], c[3])
+        local all = SL.epgp:Standings(sortKey)
+        local rows = {}
+        for i, m in ipairs(all) do
+            m.place = i
+            m.rank = SL.Guild:RankName(m.name)
+            if search == "" or m.name:lower():find(search, 1, true)
+                or className(m.class):lower():find(search, 1, true) then
+                rows[#rows + 1] = m
+            end
         end
-        local rows = SL.epgp:Standings(sortKey)
         p.list:SetData(rows)
-        p.foot:SetText(string.format("%d members   /   Base GP %d   /   PR = EP / GP   /   click a column heading to sort",
-            #rows, SL.settings.baseGP or 0))
+        for i, key in ipairs(STAND_KEYS) do
+            if key == sortKey then head:Mark(i) end
+        end
+        p.footLeft:SetText(string.format("PR = EP \195\183 GP%sGP includes %s Base GP%s%d members", DOT,
+            SL.FormatInt(SL.settings.baseGP or 0), DOT, #all))
     end
 end
 
+----------------------------------------------------------------------
+-- Loot: every item awarded
+----------------------------------------------------------------------
+local function buildLoot(p)
+    W.Label(p, "Loot awards", 0, -2, 400, "h1")
+    W.Button(p, "Open Master Looter window", 210, PW - 210, -1, function() SL.MasterWindow:Show() end)
+    p.list = W.Table(p, LOOT_COLS, { "When", "Item", "Winner", "Bid", "Cost" }, PW, 423, 28, 0, -40,
+        function(row)
+            row:SetScript("OnEnter", function(self) if self.item.i then W.ItemTooltip(self, self.item.i) end end)
+            row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+        end,
+        function(row, tx)
+            local c = row.cells
+            local who, amounts = SL.EPGP.Describe(tx)
+            c[1]:SetText(when(tx.t))
+            W.Colour(c[1], C.muted)
+            c[2]:SetText(tx.i and SL.Items.Info(tx.i).display or "")
+            c[3]:SetText(who)
+            c[4]:SetText(tx.b and (SL.Session.TYPE_LABEL[tx.b] or tx.b) or "")
+            W.Colour(c[4], W.TONE[tx.b] or C.text)
+            c[5]:SetText(amounts)
+        end)
+    p.foot = W.Label(p, "", 0, -472, PW, "muted")
+    p.refresh = function()
+        local rows = {}
+        for _, tx in ipairs(SL.epgp:History()) do
+            if tx.k == "AWARD" and #rows < 400 then rows[#rows + 1] = tx end
+        end
+        p.list:SetData(rows)
+        p.foot:SetText(#rows == 0 and "No loot has been awarded yet."
+            or (#rows .. " awards" .. DOT .. "reverse a mistaken award from the History tab"))
+    end
+end
+
+----------------------------------------------------------------------
+-- History
 ----------------------------------------------------------------------
 local function txText(tx)
     local who, amounts = SL.EPGP.Describe(tx)
@@ -82,15 +159,18 @@ local function txText(tx)
         detail = info.display .. (label ~= "" and (" (" .. label .. ")") or "")
             .. (detail ~= "" and (" - " .. detail) or "")
     end
-    if tx.by and tx.by ~= "" then detail = detail .. "  |cff888888by " .. tx.by .. "|r" end
+    if tx.by and tx.by ~= "" then detail = detail .. "  " .. W.Hex(C.dim) .. "by " .. tx.by .. "|r" end
     return who, amounts, detail
 end
 
 local function buildHistory(p)
-    W.ColumnHead(p, HIST_COLS, { "When", "Type", "Who", "Change", "Detail" }, 0, 0, 708)
-    p.list = W.List(p, 708, 330, 22, 0, -22,
+    p.title = W.Label(p, "History", 0, -2, 500, "h1")
+    p.clear = W.Button(p, "Show everyone", 130, PW - 130, -1, function()
+        historyFilter = nil
+        Main:Refresh()
+    end, "ghost")
+    p.list = W.Table(p, HIST_COLS, { "When", "Type", "Who", "Change", "Detail" }, PW, 395, 28, 0, -40,
         function(row)
-            W.Columns(row, HIST_COLS)
             row:SetScript("OnClick", function(self)
                 selectedTx = self.item
                 Main:Refresh()
@@ -99,18 +179,18 @@ local function buildHistory(p)
         function(row, tx)
             local c = row.cells
             local who, amounts, detail = txText(tx)
-            c[1]:SetText(date and date("%d %b %H:%M", tx.t) or tostring(tx.t))
+            c[1]:SetText(when(tx.t))
+            W.Colour(c[1], C.muted)
             c[2]:SetText(KIND_LABEL[tx.k] or tx.k)
             c[3]:SetText(who)
             c[4]:SetText(amounts)
             c[5]:SetText(detail)
             if tx == selectedTx then row.selected:Show() else row.selected:Hide() end
         end)
-    W.Divider(p, 0, -358, 708)
-    W.Caption(p, "Reason", 0, -375, 50)
-    p.reason = W.Edit(p, 456, 54, -370)
-    p.message = W.Caption(p, "", 0, -402, 708)
-    p.reverse = W.Button(p, "Reverse selected entry", 180, 528, -369, function()
+    W.Label(p, "Reason", 0, -452, 50, "muted")
+    p.reason = W.Edit(p, 380, 54, -445, false, "Why is this entry being reversed?")
+    p.message = W.Label(p, "", 444, -452, 270, "muted")
+    p.reverse = W.Button(p, "Reverse selected entry", 180, PW - 180, -445, function()
         if not selectedTx then return p.message:SetText("Select an entry first.") end
         if not SL.Guild:CanWrite() then return p.message:SetText("Only officers can reverse entries.") end
         local reason = SL.Clean(p.reason:GetText(), 100)
@@ -120,32 +200,50 @@ local function buildHistory(p)
         if ok then p.reason:SetText("") end
     end)
     p.refresh = function()
-        local all = SL.epgp:History()
         local rows = {}
-        for i = 1, math.min(#all, 400) do rows[i] = all[i] end
+        for _, tx in ipairs(SL.epgp:History()) do
+            if #rows >= 400 then break end
+            local match = not historyFilter
+            if historyFilter then
+                for _, d in ipairs(tx.d or {}) do
+                    if d.n == historyFilter then match = true end
+                end
+            end
+            if match then rows[#rows + 1] = tx end
+        end
         p.list:SetData(rows)
+        p.title:SetText(historyFilter and ("History" .. DOT .. historyFilter) or "History")
+        if historyFilter then p.clear:Show() else p.clear:Hide() end
     end
 end
 
 ----------------------------------------------------------------------
-local function buildOfficer(p)
-    p.message = W.Label(p, "", 0, -404, 708)
-    p.message:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3])
+-- Raid: officer point changes
+----------------------------------------------------------------------
+local function buildRaid(p)
+    p.message = W.Label(p, "", 0, -468, PW, "muted")
+    W.Colour(p.message, C.gold)
     local function say(text) p.message:SetText(text or "") end
     local function guard()
         if SL.Guild:CanWrite() then return true end
         say("Only officers (guild rank " .. (SL.settings.officerRank or 1) .. " or higher) can change points.")
         return false
     end
+    local function section(title, detail, y)
+        local box = W.Box(p, PW, 108, 0, y, C.card, C.line)
+        W.Label(box, title, 14, -12, 500, "h2")
+        W.Label(box, detail, 14, -34, PW - 28, "muted")
+        return box
+    end
 
-    W.Heading(p, "Award to everyone in your group", 0, 0, 400)
-    W.Caption(p, "EP", 0, -28, 30)
-    local ep = W.Edit(p, 60, 24, -24, true)
-    W.Caption(p, "CP", 104, -28, 30)
-    local cp = W.Edit(p, 60, 128, -24, true)
-    W.Caption(p, "Reason", 208, -28, 50)
-    local reason = W.Edit(p, 250, 256, -24)
-    W.Button(p, "Award to group", 160, 548, -23, function()
+    local a = section("Award to everyone in your group", "Use after a boss kill, a wipe, or for attendance.", 0)
+    W.Label(a, "EP", 14, -72, 24, "muted")
+    local ep = W.Edit(a, 70, 38, -65, true)
+    W.Label(a, "CP", 124, -72, 24, "muted")
+    local cp = W.Edit(a, 70, 148, -65, true)
+    W.Label(a, "Reason", 236, -72, 50, "muted")
+    local reason = W.Edit(a, 400, 290, -65, false, "Boss kill, attendance, standby...")
+    W.Button(a, "Award to group", 180, PW - 194, -65, function()
         if not guard() then return end
         local names = SL.Group:Names()
         local e, c = tonumber(ep:GetText()) or 0, tonumber(cp:GetText()) or 0
@@ -155,20 +253,20 @@ local function buildOfficer(p)
         if e > 0 then SL.epgp:AwardEP(names, e, why, SL.me) end
         if c > 0 then SL.epgp:AwardCP(names, c, why, SL.me) end
         say(string.format("Awarded %d EP and %d CP to %d group member(s).", e, c, #names))
-    end)
+    end, "primary")
 
-    W.Heading(p, "Adjust one character (use negative numbers to subtract)", 0, -70, 500)
-    W.Caption(p, "Name", 0, -98, 40)
-    local name = W.Edit(p, 150, 40, -94)
-    W.Caption(p, "EP", 204, -98, 30)
-    local aep = W.Edit(p, 56, 226, -94)
-    W.Caption(p, "GP", 296, -98, 30)
-    local agp = W.Edit(p, 56, 318, -94)
-    W.Caption(p, "CP", 388, -98, 30)
-    local acp = W.Edit(p, 56, 410, -94)
-    W.Caption(p, "Reason", 0, -126, 50)
-    local areason = W.Edit(p, 420, 50, -122)
-    W.Button(p, "Apply adjustment", 160, 548, -121, function()
+    local b = section("Adjust one character", "Use negative numbers to subtract. Every adjustment is recorded with its reason.",
+        -120)
+    W.Label(b, "Name", 14, -72, 40, "muted")
+    local name = W.Edit(b, 150, 52, -65)
+    W.Label(b, "EP", 214, -72, 24, "muted")
+    local aep = W.Edit(b, 60, 236, -65)
+    W.Label(b, "GP", 306, -72, 24, "muted")
+    local agp = W.Edit(b, 60, 328, -65)
+    W.Label(b, "CP", 398, -72, 24, "muted")
+    local acp = W.Edit(b, 60, 420, -65)
+    local areason = W.Edit(b, 216, 490, -65, false, "Reason")
+    W.Button(b, "Apply adjustment", 180, PW - 194, -65, function()
         if not guard() then return end
         local who = SL.CleanName(name:GetText())
         if not who then return say("Enter a character name.") end
@@ -182,9 +280,9 @@ local function buildOfficer(p)
         say(ok and ("Adjusted " .. who .. (known and "." or " (new member record created).")) or err)
     end)
 
-    W.Heading(p, "Decay", 0, -168, 300)
-    p.decayText = W.Caption(p, "", 0, -191, 520)
-    W.Button(p, "Apply decay now", 160, 548, -186, function()
+    local d = section("Decay", "", -240)
+    p.decayText = W.Label(d, "", 14, -72, 600, "body")
+    W.Button(d, "Apply decay now", 180, PW - 194, -65, function()
         if not guard() then return end
         local pct = SL.settings.decayPercent or 0
         SL.Confirm(string.format("Apply %d%% decay to every member's EP%s?", pct,
@@ -194,72 +292,138 @@ local function buildOfficer(p)
         end)
     end)
 
-    W.Heading(p, "Loot", 0, -232, 300)
-    W.Button(p, "Open Master Looter window", 200, 0, -253, function() SL.MasterWindow:Show() end)
-    p.test = W.Check(p, "Test mode: queue loot and run bidding without a master-loot raid", 216, -257,
-        function(_, on)
-            SL.settings.testMode = on
-            say(on and "Test mode on. Awards still change real points - reverse them in History afterwards." or "Test mode off.")
-        end)
-
-    W.Heading(p, "Sync", 0, -296, 300)
-    p.syncText = W.Caption(p, "", 0, -319, 520)
-    W.Button(p, "Sync now", 160, 548, -314, function()
-        SL.Guild:Request()
-        SL.Sync:Hello(true)
-        say("Asked online guild members for anything this client is missing.")
-    end)
-    W.Caption(p, "More settings: /sl set   (prices: /sl price,  full list: /sl help)", 0, -362, 708)
-    for _, y in ipairs({ -58, -156, -220, -284, -348 }) do W.Divider(p, 0, y, 708) end
+    local l = section("Loot", "Bidding and awards happen in the Master Looter window.", -360)
+    l:SetHeight(92)
+    W.Button(l, "Open Master Looter window", 220, 14, -54, function() SL.MasterWindow:Show() end)
 
     p.refresh = function()
         p.decayText:SetText(string.format("%d%% of EP%s. Base GP is never decayed.", SL.settings.decayPercent or 0,
             SL.settings.decayGP and " and gear GP" or ""))
-        p.test:SetChecked(SL.settings.testMode and true or false)
-        p.syncText:SetText(string.format("%d ledger entries  /  guild: %s  /  you are %s",
-            SL.epgp:Count(), tostring(SL.guildKey), SL.Guild:CanWrite() and "an officer" or "a member (read only)"))
         if ep:GetText() == "" then ep:SetText(tostring(SL.settings.epAttendance or 100)) end
+    end
+end
+
+----------------------------------------------------------------------
+-- Settings
+----------------------------------------------------------------------
+local RULES = {
+    { "Base GP", "baseGP" }, { "Main Spec cost", "msMult", "x" }, { "Off Spec cost", "osMult", "x" },
+    { "Bid timer", "bidDuration", "s" }, { "Officer rank", "officerRank" }, { "Decay", "decayPercent", "%" },
+    { "Cosmetic minimum bid", "cpMinBid", " CP" }, { "Cosmetic bid step", "cpIncrement", " CP" },
+    { "Attendance EP", "epAttendance" }, { "Boss kill EP", "epBoss" },
+}
+
+local function buildSettings(p)
+    p.message = W.Label(p, "", 0, -468, PW, "muted")
+    W.Colour(p.message, C.gold)
+    local function say(text) p.message:SetText(text or "") end
+
+    local rules = W.Box(p, 446, 330, 0, 0, C.card, C.line)
+    W.Label(rules, "Guild rules", 14, -12, 300, "h2")
+    W.Label(rules, "Change one with  /sl set <name> <value>", 14, -34, 418, "muted")
+    p.rules = {}
+    for i, rule in ipairs(RULES) do
+        local y = -62 - (i - 1) * 26
+        W.Label(rules, rule[1], 14, y, 200, "body")
+        local key = W.Label(rules, rule[2], 200, y, 130, "small")
+        W.Colour(key, C.dim)
+        local value = W.Label(rules, "", 316, y, 116, "strong")
+        value:SetJustifyH("RIGHT")
+        p.rules[i] = value
+        if i < #RULES then W.Divider(rules, 14, y - 20, 418) end
+    end
+
+    local sync = W.Box(p, 446, 122, 462, 0, C.card, C.line)
+    W.Label(sync, "Sync", 14, -12, 300, "h2")
+    p.syncText = W.Para(sync, "", 14, -34, 418)
+    W.Button(sync, "Sync now", 140, 14, -82, function()
+        SL.Guild:Request()
+        SL.Sync:Hello(true)
+        say("Asked online guild members for anything this client is missing.")
+    end)
+
+    local test = W.Box(p, 446, 96, 462, -134, C.card, C.line)
+    W.Label(test, "Test mode", 14, -12, 300, "h2")
+    W.Para(test, "Queue loot and run bidding without a master-loot raid. Awards still change real points.",
+        14, -34, 418)
+    p.test = W.Check(test, "Test mode on", 14, -70, function(_, on)
+        SL.settings.testMode = on
+        say(on and "Test mode on. Reverse test awards in History afterwards." or "Test mode off.")
+    end)
+
+    local look = W.Box(p, 446, 88, 462, -242, C.card, C.line)
+    W.Label(look, "Windows", 14, -12, 300, "h2")
+    W.Button(look, "Reset window positions", 180, 14, -44, function()
+        W.ResetWindows()
+        say("Windows moved back to their default positions.")
+    end)
+    p.fonts = W.Check(look, "Use the game's own font", 212, -50, function(_, on)
+        if type(SynisterLootDB) == "table" then SynisterLootDB.plainFonts = on or nil end
+        say("Type /reload to apply the font change.")
+    end)
+
+    W.Label(p, "Prices: /sl price" .. DOT .. "all commands: /sl help", 0, -346, PW, "muted")
+
+    p.refresh = function()
+        for i, rule in ipairs(RULES) do
+            local v = SL.settings[rule[2]]
+            p.rules[i]:SetText(v == nil and "-" or (tostring(v) .. (rule[3] or "")))
+        end
+        p.test:SetChecked(SL.settings.testMode and true or false)
+        p.fonts:SetChecked(W.PlainFonts())
+        p.syncText:SetText(string.format("%d ledger entries%sguild: %s\nYou are %s.", SL.epgp:Count(), DOT,
+            tostring(SL.guildKey), SL.Guild:CanWrite() and "an officer" or "a member (read only)"))
     end
 end
 
 ----------------------------------------------------------------------
 local BUILDERS = {
     Standings = buildStandings,
+    Loot = buildLoot,
+    Raid = buildRaid,
     History = buildHistory,
-    Officer = buildOfficer,
+    Settings = buildSettings,
     BiS = function(p)
         local inner = SL.BiSPanel:Build(p)
         p.refresh = inner.refresh
     end,
 }
-local ORDER = { "Standings", "History", "Officer", "BiS" }
 
 local function build()
-    local f = W.Window("SynisterLootMainWindow", "Synister Loot  |cff888888v" .. SL.version .. "|r", 740, 536, true,
-        { "CENTER", "CENTER", 200, 0 })
+    local f = W.Window("SynisterLootMainWindow", SUBTITLE.Standings, WIDTH, HEIGHT, true, { "CENTER", "CENTER", 120, 0 })
     f.slGroup = "panel"
     frame = f
-    f.role = W.Pill(f, "TOPRIGHT", "TOPRIGHT", -42, -12)
-    for i, name in ipairs(ORDER) do
-        local tab = W.Tab(f, name == "BiS" and "BiS Manager" or name, 173, 16 + (i - 1) * 178, -54, function()
+    -- Tab bar
+    local bar = f:CreateTexture(nil, "BORDER")
+    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -W.HEADER - 1)
+    bar:SetSize(WIDTH - 2, 36)
+    bar:SetColorTexture(C.card[1], C.card[2], C.card[3], 1)
+    W.Divider(f, 1, -W.HEADER - 37, WIDTH - 2)
+    local x = 14
+    for _, name in ipairs(ORDER) do
+        local tab = W.Tab(f, name, x, -W.HEADER - 1, function()
             current = name
             Main:Refresh()
         end)
         tabs[name] = tab
+        x = x + (tab:GetWidth() or 90) + 4
     end
 end
 
 function Main:Refresh()
     if not frame or not frame:IsShown() then return end
-    if SL.Guild:CanWrite() then frame.role:Set("Officer", "green") else frame.role:Set("Member - read only", "grey") end
-    for name, tab in pairs(tabs) do
-        tab:SetSelected(name == current)
+    for name, tab in pairs(tabs) do tab:SetSelected(name == current) end
+    frame:SetSubtitle(SUBTITLE[current])
+    if SL.Comms.Pending and SL.Comms:Pending() > 0 then
+        frame.pill:Set("Syncing", "gold")
+    else
+        frame.pill:Set("Synced", "green")
     end
     local panel = panels[current]
     if not panel then
         panel = CreateFrame("Frame", nil, frame)
-        panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -100)
-        panel:SetSize(708, 420)
+        panel:SetPoint("TOPLEFT", frame, "TOPLEFT", 16, -W.HEADER - 52)
+        panel:SetSize(PW, PH)
         panels[current] = panel
         BUILDERS[current](panel)
     end
@@ -271,6 +435,7 @@ end
 
 function Main:Show(tab)
     if not frame then build() end
+    tab = ALIAS[tab] or tab
     if tab and BUILDERS[tab] then current = tab end
     frame:Show()
     self:Refresh()

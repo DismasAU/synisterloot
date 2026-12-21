@@ -1,0 +1,40 @@
+{
+  "artboards": [
+    {
+      "file": "Main.dc.html",
+      "x": 0,
+      "y": 0,
+      "w": 420,
+      "h": 820,
+      "title": "Player bidding window",
+      "is_interactive": true
+    },
+    {
+      "file": "MasterLooter.dc.html",
+      "x": 500,
+      "y": 0,
+      "w": 980,
+      "h": 640,
+      "title": "Master Looter window"
+    },
+    {
+      "file": "Standings.dc.html",
+      "x": 1560,
+      "y": 0,
+      "w": 980,
+      "h": 480,
+      "title": "Guild standings"
+    },
+    {
+      "file": "BisManager.dc.html",
+      "x": 1560,
+      "y": 600,
+      "w": 980,
+      "h": 560,
+      "title": "BiS Manager · OXM import"
+    }
+  ],
+  "launch": {
+    "view": "canvas"
+  }
+}
