@@ -694,7 +694,7 @@ test("wiping history clears the records for the whole guild", function()
     local before = { D.epgp:Get("Thorn Wick") }
     assert(D.epgp:Count() > 3 and T.epgp:Count() > 3)
     local _, why = T.Sync:Wipe(true)
-    eq(why, "Officers only.")
+    eq(why, "Only the guild master can wipe history.")
 
     local dropped, carried = D.Sync:Wipe(true)
     assert(dropped > 3 and carried > 0)

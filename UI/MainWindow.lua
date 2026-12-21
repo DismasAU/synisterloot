@@ -511,7 +511,7 @@ local function buildSettings(p)
     W.Label(sync, "Sync", 14, -12, 300, "h2")
     p.syncText = W.Para(sync, "", 14, -34, 418)
     W.Button(sync, "Wipe history", 110, 322, -82, function()
-        if not SL.Guild:CanWrite() then return say("Officers only.") end
+        if not SL.Guild:IsMaster(SL.me) then return say("Only the guild master can wipe history.") end
         SL.Confirm("Delete every record in History for the whole guild? Loot history and attendance go with it. "
             .. "Current standings are kept. This cannot be undone.", function()
             local dropped, carried = SL.Sync:Wipe(true)

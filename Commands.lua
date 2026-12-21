@@ -15,7 +15,7 @@ local HELP = {
     "/sl add [item link or ID] - add an item to the loot queue",
     "/sl raid start | end - track a raid: boss kills award EP automatically",
     "/sl link <alt> > <main> - an alt shares its main's points   /sl unlink <alt>   /sl alts",
-    "/sl wipe keep||all - officers: delete all History records for the guild, keeping or zeroing standings",
+    "/sl wipe keep||all - guild master: delete all History records for the guild, keeping or zeroing standings",
     "/sl export - standings, loot history or a full backup as text to copy; officers can restore one",
     "/sl standby [name | clear] - list the standby list, or add or remove someone",
     "/sl bis - open the BiS Manager   /sl bis find [item] - list BiS matches",
@@ -142,7 +142,7 @@ local function handle(msg)
             SL.Print("/sl wipe all - delete all History records and reset everyone to zero")
             return
         end
-        if not SL.Guild:CanWrite() then return SL.Print("Officers only.") end
+        if not SL.Guild:IsMaster(SL.me) then return SL.Print("Only the guild master can wipe history.") end
         SL.Confirm(mode == "all"
             and "Delete every History record for the whole guild and reset everyone's EP, GP and CP to zero? This cannot be undone."
             or "Delete every History record for the whole guild? Current standings are kept. This cannot be undone.", function()

@@ -73,7 +73,7 @@ end
 
 -- keep = true carries everyone's current EP, GP and CP over as one new record.
 function Sync:Wipe(keep)
-    if not SL.Guild:CanWrite() then return nil, "Officers only." end
+    if not SL.Guild:IsMaster(SL.me) then return nil, "Only the guild master can wipe history." end
     local carried = {}
     if keep then
         for name, m in pairs(SL.db.members) do
