@@ -142,22 +142,53 @@ function Panel:Build(parent)
         say(text or "", colour)
         showPreview()
     end
-    input:SetScript("OnTextChanged", function(self)
-        self:SetHeight(math.max(68, math.ceil(#self:GetText() / 60) * 15))
-        if self.fit then self.fit() end
-        if preview then invalidate() end
-    end)
+    local function pasted()
+        return ((input:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+    end
 
-    local function validate()
+    local checked -- the text the current preview or error message belongs to
+    local function check()
         preview, replaceArmed = nil, false
+        checked = pasted()
+        if checked == "" then return invalidate("Paste an export above first.", C.gold) end
         if not SL.bis then return invalidate("BiS database unavailable.", C.red) end
-        local p, err = SL.bis:Preview(input:GetText(), scope, owner())
+        local p, err = SL.bis:Preview(checked, scope, owner())
         if not p then return invalidate("Invalid export: " .. safe(err), C.red) end
         preview = p
         say("Decoded successfully" .. DOT .. "export format version " .. tostring(p.version), C.green)
         showPreview()
     end
-    W.Button(f, "Validate export", 140, 0, -144, validate, nil, 32)
+    -- Any failure is shown in the panel, so a problem is never silent.
+    local function validate()
+        local ok, err = pcall(check)
+        if not ok then
+            preview = nil
+            pcall(showPreview)
+            say("Could not read the export: " .. safe(err), C.red)
+            SL.ReportError(err)
+        end
+    end
+
+    -- A paste is validated on its own a moment after the text stops changing; the button
+    -- does the same thing on demand.
+    local ticket = 0
+    input:SetScript("OnTextChanged", function(self)
+        if self.fit then self.fit() end
+        local text = pasted()
+        if text == checked then return end
+        ticket = ticket + 1
+        local mine = ticket
+        SL.After(0.3, function()
+            if mine ~= ticket or pasted() == checked then return end
+            if pasted() == "" then
+                checked = ""
+                invalidate()
+            else
+                validate()
+            end
+        end)
+    end)
+    local validateBtn = W.Button(f, "Validate export", 140, 0, -144, validate, nil, 32)
 
     W.Caps(f, "Import as", 0, -190, 200)
     local function pick(value)
@@ -200,9 +231,18 @@ function Panel:Build(parent)
             if d.listKey == selected then row.selected:Show() else row.selected:Hide() end
         end)
 
+    -- The paste box grows with its text. Keep every other control above it, so its hidden
+    -- part can never take their clicks.
+    local level = (f:GetFrameLevel() or 1) + 12
+    f.raise = function()
+        for _, control in ipairs({ f:GetChildren() }) do
+            if control ~= input.box and control.SetFrameLevel then control:SetFrameLevel(level) end
+        end
+    end
+
     approve:SetScript("OnClick", function()
         if not preview or not SL.bis then return end
-        local latest = SL.bis:Preview(input:GetText(), scope, owner())
+        local latest = SL.bis:Preview(pasted(), scope, owner())
         if not latest or latest.listKey ~= preview.listKey or latest.source ~= preview.source then
             return invalidate("Validate again before saving.", C.gold)
         end
@@ -211,7 +251,7 @@ function Panel:Build(parent)
             say("This replaces the list already saved for that class, spec and phase. Click again to confirm.", C.gold)
             return showPreview()
         end
-        local result, state = SL.bis:Import(input:GetText(), scope, owner(), replaceArmed, SL.me, time())
+        local result, state = SL.bis:Import(pasted(), scope, owner(), replaceArmed, SL.me, time())
         if not result then return say(safe(state), C.red) end
         local shared = ""
         if scope == "guild" and SL.Guild:CanWrite() then
@@ -267,6 +307,7 @@ function Panel:Build(parent)
         end
     end, "ghost")
 
+    f.raise()
     showPreview()
     f.refresh = refresh
     SL:Listen("BIS", refresh)
