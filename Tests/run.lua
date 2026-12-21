@@ -398,7 +398,7 @@ end)
 test("every window builds and refreshes; slash commands run", function()
     for _, client in ipairs({ dray, thorn }) do
         local SL = client.SL
-        for _, tab in ipairs({ "Standings", "Loot", "History", "Officer", "Alts", "BiS", "Settings" }) do SL.MainWindow:Show(tab) end
+        for _, tab in ipairs({ "Standings", "Loot", "History", "Officer", "Attendance", "Alts", "BiS", "Settings" }) do SL.MainWindow:Show(tab) end
         -- Settings tab: value boxes save when they lose focus. The first twelve are the guild rules.
         local boxes = {}
         for _, frame in ipairs(client.frames) do
@@ -634,6 +634,59 @@ test("export and backup: CSV exports, and a wiped officer restores everything fr
     dray.online = true
     assert(D.Alts:Unlink("Late Comer"))
     H.advance(10)
+end)
+
+test("attendance: raids, kills and standby are read back from the point records", function()
+    local earlier = #D.Attendance:Raids()
+    assert(earlier >= 1, "the raid tracked earlier is listed")
+    H.advance(7 * 3600) -- a new raid night
+    assert(D.Config:Set("standbyPercent", 50))
+    assert(D.Raid:Start())
+    dray.fire("CHAT_MSG_WHISPER", "standby", "Late Comer-TestRealm")
+    H.advance(200)
+    dray.fire("ENCOUNTER_END", 1, "First Boss", 1, 40, 1)
+    H.advance(200)
+    dray.fire("ENCOUNTER_END", 2, "Second Boss", 1, 40, 1)
+    H.advance(10)
+    local mistake = D.epgp:History()[1]
+    H.advance(200)
+    dray.fire("ENCOUNTER_END", 3, "Third Boss", 1, 40, 1)
+    assert(D.Raid:End())
+    H.advance(10)
+
+    local raids = D.Attendance:Raids()
+    eq(#raids, earlier + 1, "one new raid")
+    local raid = raids[1]
+    eq(raid.kills, 3)
+    eq(raid.raiders, 3)
+    eq(raid.standbyCount, 1)
+    eq(raid.people["Thorn Wick"].present, 3)
+    eq(raid.people["Thorn Wick"].onTime, true)
+    eq(raid.people["Late Comer"].standby, 3)
+    eq(raid.people["Late Comer"].inRaid, nil)
+    eq(raid.people["Late Comer"].ep, 3 * D.settings.epBoss / 2)
+    eq(#T.Attendance:Raids(), #raids, "members see the same history")
+    eq(T.Attendance:Raids()[1].people["Late Comer"].standby, 3)
+
+    -- A reversed award drops out of attendance.
+    assert(mistake.r:find("Second Boss", 1, true))
+    assert(D.epgp:Reverse(mistake.a, mistake.s, D.me, "mistake"))
+    local after = D.Attendance:Raids()[1]
+    eq(after.people["Late Comer"].standby + after.people["Thorn Wick"].present, 5,
+        "the reversed half of the kill is gone")
+
+    local summary, count = D.Attendance:Summary(20)
+    eq(count, earlier + 1)
+    local thorn
+    for _, person in ipairs(summary) do
+        if person.name == "Thorn Wick" then thorn = person end
+    end
+    eq(thorn.total, count, "Thorn was at every raid")
+    eq(thorn.percent, 100)
+    D.MainWindow:Show("Attendance") -- builds the tables with real rows
+    T.MainWindow:Show("Attendance")
+    local text, lines = D.Backup:Attendance()
+    assert(lines >= 4 and text:find("Raid date,Started by", 1, true))
 end)
 
 print(string.format("\n%d tests passed.", passed))

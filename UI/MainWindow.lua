@@ -16,12 +16,13 @@ local search = ""
 local selectedTx
 local historyFilter
 
-local ORDER = { "Standings", "Loot", "Raid", "History", "Alts", "BiS", "Settings" }
+local ORDER = { "Standings", "Loot", "Raid", "Attendance", "History", "Alts", "BiS", "Settings" }
 local SUBTITLE = {
     Standings = "Fair loot. Rewarded effort. Guild progression.",
     Loot = "Loot awards",
     Raid = "Raid points" .. DOT .. "officers only",
     History = "Every change, newest first",
+    Attendance = "Who was at which raid",
     Alts = "Mains and alts",
     BiS = "BiS Manager",
     Settings = "Settings",
@@ -581,6 +582,102 @@ local function buildSettings(p)
 end
 
 ----------------------------------------------------------------------
+-- Attendance: raids on the left, the people in the selected one on the right
+----------------------------------------------------------------------
+local RAID_COLS = { { 150 }, { 90, "RIGHT" }, { 80, "RIGHT" }, { 80, "RIGHT" } }
+local WHO_COLS = { { 200 }, { 130 }, { 90 }, { 76, "RIGHT" } }
+local SUMMARY_RAIDS = 20
+
+local function buildAttendance(p)
+    local picked -- nil = the summary row
+    W.Label(p, "Raids", 0, -2, 300, "h1")
+    p.title = W.Label(p, "", 412, -6, 496, "h2")
+    p.raids = W.Table(p, RAID_COLS, { "Raid", "Boss kills", "Raiders", "Standby" }, 400, 420, 26, 0, -34,
+        function(row)
+            row:SetScript("OnClick", function(self)
+                picked = self.item.raid and self.item.raid.start or nil
+                p.refresh()
+            end)
+        end,
+        function(row, item)
+            local c = row.cells
+            local raid = item.raid
+            if raid then
+                c[1]:SetText(when(raid.start))
+                c[2]:SetText(tostring(raid.kills))
+                c[3]:SetText(tostring(raid.raiders))
+                c[4]:SetText(tostring(raid.standbyCount))
+                W.Colour(c[1], C.text)
+            else
+                c[1]:SetText("Last " .. item.count .. " raids")
+                c[2]:SetText("")
+                c[3]:SetText("")
+                c[4]:SetText("")
+                W.Colour(c[1], C.gold)
+            end
+            if row.selected then
+                if (raid and raid.start or nil) == picked then row.selected:Show() else row.selected:Hide() end
+            end
+        end)
+    p.people = W.Table(p, WHO_COLS, { "Character", "Present", "Standby", "EP" }, 496, 420, 26, 412, -34, nil,
+        function(row, d)
+            local c = row.cells
+            c[1]:SetText(d.name)
+            c[2]:SetText(d.presentText)
+            c[3]:SetText(d.standbyText)
+            c[4]:SetText(SL.FormatInt(d.ep))
+            W.Colour(c[2], d.good and C.green or C.text)
+            W.Colour(c[3], C.muted)
+        end)
+    p.foot = W.Label(p, "", 0, -472, PW, "muted")
+
+    p.refresh = function()
+        local raids = SL.Attendance:Raids()
+        local summary, count = SL.Attendance:Summary(SUMMARY_RAIDS)
+        local items = {}
+        if #raids > 0 then items[1] = { count = count } end
+        local chosen
+        for _, raid in ipairs(raids) do
+            items[#items + 1] = { raid = raid }
+            if raid.start == picked then chosen = raid end
+        end
+        if not chosen then picked = nil end
+        p.raids:SetData(items)
+
+        local rows = {}
+        if chosen then
+            p.title:SetText(string.format("%s%s%d boss kill(s)%sstarted by %s", when(chosen.start), DOT, chosen.kills,
+                DOT, chosen.by))
+            for _, person in ipairs(SL.Attendance:People(chosen)) do
+                rows[#rows + 1] = {
+                    name = person.name, ep = person.ep,
+                    presentText = person.inRaid and string.format("%d / %d kills%s", person.present, chosen.kills,
+                        person.onTime and "" or " (late)") or "-",
+                    standbyText = person.standby > 0 and (person.standby .. (person.standby == 1 and " kill" or " kills"))
+                        or (person.inRaid and "" or "at start only"),
+                    good = person.inRaid and person.present == chosen.kills,
+                }
+            end
+        else
+            p.title:SetText(#raids > 0 and ("Attendance over the last " .. count .. " raid(s)") or "")
+            for _, person in ipairs(summary) do
+                rows[#rows + 1] = {
+                    name = person.name, ep = person.ep,
+                    presentText = string.format("%d / %d raids (%d%%)", person.total, count, person.percent),
+                    standbyText = person.standby > 0 and (person.standby .. " on standby") or "",
+                    good = person.percent >= 75,
+                }
+            end
+        end
+        p.people:SetData(rows)
+        p.foot:SetText(#raids == 0
+            and "No raids yet. Press Start raid on the Raid tab; boss kills are then recorded here automatically."
+            or (#raids .. " raid(s)" .. DOT .. "click a raid for who was there" .. DOT
+                .. "alts count as their main" .. DOT .. "reversed awards are left out"))
+    end
+end
+
+----------------------------------------------------------------------
 -- Alts: which characters share a main's points
 ----------------------------------------------------------------------
 local ALT_COLS = { { 280 }, { 280 }, { 110, "RIGHT" }, { 110, "RIGHT" }, { 96, "RIGHT" } }
@@ -657,6 +754,7 @@ local BUILDERS = {
     Loot = buildLoot,
     Raid = buildRaid,
     History = buildHistory,
+    Attendance = buildAttendance,
     Alts = buildAlts,
     Settings = buildSettings,
     BiS = function(p)

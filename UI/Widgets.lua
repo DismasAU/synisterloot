@@ -751,7 +751,7 @@ function W.List(parent, width, height, rowHeight, x, y, build, fill, plain)
                     local hl = row:GetHighlightTexture()
                     if hl then hl:SetVertexColor(1, 1, 1, 0.04) end
                 end
-                build(row)
+                if build then build(row) end
                 rows[i] = row
             end
             row.item = item

@@ -62,6 +62,19 @@ function Backup:History()
     return table.concat(lines, "\n"), #lines - 1
 end
 
+-- One line per person per raid, newest raid first.
+function Backup:Attendance()
+    local lines = { row("Raid date", "Started by", "Boss kills", "Character", "In raid", "Kills present",
+        "Kills on standby", "There at start", "EP earned") }
+    for _, raid in ipairs(SL.Attendance:Raids()) do
+        for _, p in ipairs(SL.Attendance:People(raid)) do
+            lines[#lines + 1] = row(stamp(raid.start), raid.by, raid.kills, p.name, p.inRaid and "yes" or "standby",
+                p.present, p.standby, p.onTime and "yes" or "no", p.ep)
+        end
+    end
+    return table.concat(lines, "\n"), #lines - 1
+end
+
 function Backup:Full()
     local lines = { HEADER .. " " .. time() .. " " .. tostring(SL.guildKey) }
     local authors = {}

@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 0.10.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 0.11.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 ## Install
 
@@ -58,6 +58,12 @@ Only the officer who started the raid pays out, so a kill is never awarded twice
 **Standby:** on the same card, type a guild member's name and press **Add or remove** to put them on the standby list (`/sl standby <name>` does the same). People on it who are not in the raid group receive the standby share of the raid-start and boss-kill EP; the share is a percentage on the Settings tab, 100 by default. Guild members can also join by themselves: while a raid is being tracked, whispering `standby` to the officer who started it adds them, and `standby off` takes them off. The officer sees a chat line each time and can remove anyone; the Settings tab has a tick box to turn whispers off. The list is kept on the tracking officer's computer and is cleared when the raid ends.
 
  With no raid being tracked, the Master Looter is asked after each kill instead, as before. `/sl raid start` and `/sl raid end` do the same from chat.
+
+## Attendance
+
+The Attendance tab lists every tracked raid with its boss kills, raiders and standby count. Click a raid to see who was there: kills present out of the total, kills on standby, whether they were there at the start, and the EP they earned. The top row shows attendance over the last 20 raids as a percentage per person.
+
+Nothing extra is stored for this. It is read back from the raid-start and boss-kill awards, so every guild member sees the same history, alts count as their main, and a reversed award drops out. An attendance CSV is in the export window.
 
 ## Mains and alts
 
@@ -126,7 +132,6 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 
 ## What is not built yet
 
-- Attendance history per raid (who was present for which kill, as a report).
 - Automatic EP for wipes.
 - Compacting the record history once it grows large.
 - Legendary, recipe and guild-bank allocation rules beyond editing the cost by hand.
