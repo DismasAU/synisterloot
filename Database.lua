@@ -86,7 +86,9 @@ function DB.Select(guildKey)
     SL.db = g
     SL.settings = g.settings
     local author = (SL.CleanName(SL.me or "") or "Unknown") .. "#" .. root.installId
+    g.links = g.links or {}
     SL.epgp = SL.EPGP.New(g, g.settings, author)
+    SL.epgp.mainOf = function(name) return SL.Alts and SL.Alts:Main(name) or name end
     local bis, err = SL.BiS.New(g.bis)
     if not bis then
         SL.Print("BiS database unavailable: " .. tostring(err))

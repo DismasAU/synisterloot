@@ -38,9 +38,28 @@ function E:Member(name, create)
     return m
 end
 
+-- The character whose points `name` uses: its main when it is a linked alt.
+function E:Main(name)
+    return (self.mainOf and self.mainOf(name)) or name
+end
+
+-- Names with alts replaced by their mains, each main once.
+function E:Mains(names)
+    local out, seen = {}, {}
+    for _, name in ipairs(names) do
+        local main = self:Main(name)
+        if main and not seen[main] then
+            seen[main] = true
+            out[#out + 1] = main
+        end
+    end
+    return out
+end
+
 -- Returns ep, total gp (base + gear), pr, cp, gear gp. Negative sums read as zero.
+-- An alt reads its main's points.
 function E:Get(name)
-    local m = self.store.members[name]
+    local m = self.store.members[self:Main(name)]
     local ep = m and math.max(0, m.ep) or 0
     local gear = m and math.max(0, m.gp) or 0
     local cp = m and math.max(0, m.cp) or 0
@@ -129,23 +148,27 @@ end
 ----------------------------------------------------------------------
 function E:AwardEP(names, amount, reason, by)
     local deltas = {}
-    for _, name in ipairs(names) do deltas[#deltas + 1] = { n = name, ep = amount } end
+    for _, name in ipairs(self:Mains(names)) do deltas[#deltas + 1] = { n = name, ep = amount } end
     return self:Commit("EP", deltas, { r = reason, by = by })
 end
 
 function E:AwardCP(names, amount, reason, by)
     local deltas = {}
-    for _, name in ipairs(names) do deltas[#deltas + 1] = { n = name, cp = amount } end
+    for _, name in ipairs(self:Mains(names)) do deltas[#deltas + 1] = { n = name, cp = amount } end
     return self:Commit("CP", deltas, { r = reason, by = by })
 end
 
 function E:Adjust(name, ep, gp, cp, reason, by)
-    return self:Commit("ADJ", { { n = name, ep = ep, gp = gp, cp = cp } }, { r = reason, by = by })
+    return self:Commit("ADJ", { { n = self:Main(name), ep = ep, gp = gp, cp = cp } }, { r = reason, by = by })
 end
 
 -- bidType: "MS"/"OS" charge GP, "COS" spends Cosmetic Points.
 function E:AwardItem(name, bidType, cost, itemID, by, reason)
-    local delta = { n = name }
+    local main = self:Main(name)
+    if main ~= name then
+        reason = ((reason and reason ~= "") and (reason .. " ") or "") .. "(won on alt " .. name .. ")"
+    end
+    local delta = { n = main }
     if bidType == "COS" then delta.cp = -cost else delta.gp = cost end
     return self:Commit("AWARD", { delta }, { r = reason, by = by, i = itemID, b = bidType })
 end
@@ -202,8 +225,17 @@ end
 function E:Standings(sortKey)
     local rows = {}
     for name, m in pairs(self.store.members) do
-        local ep, gp, pr, cp = self:Get(name)
-        rows[#rows + 1] = { name = name, class = m.class, ep = ep, gp = gp, pr = pr, cp = cp }
+        local alt = self:Main(name) ~= name
+        -- A linked alt is listed under its main, unless points have landed on it since it
+        -- was linked (linking it again moves them across).
+        if not alt or m.ep ~= 0 or m.gp ~= 0 or m.cp ~= 0 then
+            local ep, gp, pr, cp = self:Get(name)
+            if alt then
+                ep, gp, cp = math.max(0, m.ep), math.max(0, m.gp), math.max(0, m.cp)
+                pr = 0
+            end
+            rows[#rows + 1] = { name = name, class = m.class, ep = ep, gp = gp, pr = pr, cp = cp, stray = alt }
+        end
     end
     sortKey = sortKey or "pr"
     table.sort(rows, function(a, b)

@@ -121,9 +121,12 @@ end
 local function payStandby(amount, reason)
     local share = math.floor(amount * (SL.settings.standbyPercent or 0) / 100 + 0.5)
     if share <= 0 then return 0 end
+    -- Someone whose main, or another of their characters, is in the group is already paid.
+    local present = {}
+    for _, name in ipairs(SL.epgp:Mains(SL.Group:Names())) do present[name] = true end
     local names = {}
     for _, name in ipairs(Raid:Standby()) do
-        if not SL.Group.members[name] then names[#names + 1] = name end
+        if not present[SL.epgp:Main(name)] then names[#names + 1] = name end
     end
     if #names == 0 then return 0 end
     SL.epgp:AwardEP(names, share, reason .. " (standby)", SL.me)

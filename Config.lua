@@ -23,6 +23,7 @@ local RULES = {
     closeEarly = { "b" }, announce = { "b" }, strictEligibility = { "b" }, bossPrompt = { "b" }, decayGP = { "b" }, standbyWhisper = { "b" },
 }
 local PRICE = { "n", 0, 1000000, true }
+local LINK = { "s" } -- "l:<alt>" = the main whose points the alt shares
 Config.RULES = RULES
 
 local MAX_SKEW = 3600      -- refuse changes stamped further ahead than this
@@ -45,7 +46,7 @@ end
 
 -- "p:INVTYPE_HEAD" is a slot price, "i:1234" one item's price, anything else a rule.
 local function split(key)
-    local kind, rest = tostring(key):match("^([pi]):(.+)$")
+    local kind, rest = tostring(key):match("^([pil]):(.+)$")
     if kind == "i" then rest = tonumber(rest) end
     return kind, rest
 end
@@ -54,6 +55,7 @@ local function ruleFor(key)
     local kind, rest = split(key)
     if kind == "p" then return SL.Items.SLOT_PRICES[rest] and PRICE or nil end
     if kind == "i" then return rest and rest > 0 and rest == math.floor(rest) and PRICE or nil end
+    if kind == "l" then return SL.CleanName(rest) == rest and LINK or nil end
     return RULES[key]
 end
 
@@ -61,6 +63,7 @@ function Config:Get(key)
     local kind, rest = split(key)
     if kind == "p" then return SL.settings.prices[rest] end
     if kind == "i" then return SL.settings.itemPrices[rest] end
+    if kind == "l" then return SL.db.links and SL.db.links[rest] end
     return SL.settings[key]
 end
 
@@ -70,6 +73,9 @@ local function write(key, value)
         SL.settings.prices[rest] = value
     elseif kind == "i" then
         SL.settings.itemPrices[rest] = value
+    elseif kind == "l" then
+        SL.db.links = SL.db.links or {}
+        SL.db.links[rest] = value
     else
         SL.settings[key] = value
     end
@@ -82,6 +88,11 @@ function Config:Valid(key, value)
     if rule[1] == "b" then
         if type(value) == "boolean" then return true end
         return false, key .. " needs on or off."
+    end
+    if rule == LINK then
+        local _, alt = split(key)
+        if value == nil or (type(value) == "string" and SL.CleanName(value) == value and value ~= alt) then return true end
+        return false, "That is not a character name."
     end
     if value == nil then
         if rule == PRICE then return true end
@@ -109,6 +120,10 @@ local function decode(key, text)
         if text == "T" then return true, true end
         if text == "F" then return false, true end
         return nil, false
+    end
+    if rule == LINK then
+        if text == "" then return nil, true end
+        return text, true
     end
     if text == "" then return nil, rule == PRICE end
     local n = tonumber(text)

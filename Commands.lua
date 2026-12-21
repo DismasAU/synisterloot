@@ -14,6 +14,7 @@ local HELP = {
     "/sl ml - open the Master Looter window",
     "/sl add [item link or ID] - add an item to the loot queue",
     "/sl raid start | end - track a raid: boss kills award EP automatically",
+    "/sl link <alt> > <main> - an alt shares its main's points   /sl unlink <alt>   /sl alts",
     "/sl standby [name | clear] - list the standby list, or add or remove someone",
     "/sl bis - open the BiS Manager   /sl bis find [item] - list BiS matches",
     "/sl ep <amount> <reason> - award EP to your group (officers)",
@@ -132,6 +133,18 @@ local function handle(msg)
                 r.kills, r.ep) or "No raid is being tracked. /sl raid start to begin.")
         end
         if not ok then SL.Print(err) end
+    elseif cmd == "link" then
+        local alt, main = rest:match("^(.-)%s*>%s*(.+)$")
+        if not alt or alt == "" then return SL.Print("Usage: /sl link <alt name> > <main name>") end
+        local _, message = SL.Alts:Link(alt, main)
+        SL.Print(message)
+    elseif cmd == "unlink" then
+        local _, message = SL.Alts:Unlink(rest)
+        SL.Print(message)
+    elseif cmd == "alts" then
+        local list = SL.Alts:List()
+        if #list == 0 then SL.Print("No alts are linked. /sl link <alt name> > <main name>") end
+        for _, link in ipairs(list) do SL.Print(link.alt .. " > " .. link.main) end
     elseif cmd == "standby" then
         if rest == "" then
             local list = SL.Raid:Standby()

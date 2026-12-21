@@ -16,12 +16,13 @@ local search = ""
 local selectedTx
 local historyFilter
 
-local ORDER = { "Standings", "Loot", "Raid", "History", "BiS", "Settings" }
+local ORDER = { "Standings", "Loot", "Raid", "History", "Alts", "BiS", "Settings" }
 local SUBTITLE = {
     Standings = "Fair loot. Rewarded effort. Guild progression.",
     Loot = "Loot awards",
     Raid = "Raid points" .. DOT .. "officers only",
     History = "Every change, newest first",
+    Alts = "Mains and alts",
     BiS = "BiS Manager",
     Settings = "Settings",
 }
@@ -70,7 +71,13 @@ local function buildStandings(p)
             local c = row.cells
             c[1]:SetText(tostring(m.place))
             W.Colour(c[1], C.muted)
-            c[2]:SetText(SL.ClassColor(m.class, m.name))
+            local extra = ""
+            if m.stray then
+                extra = "  " .. W.Hex(C.orange) .. "alt holding points: link it again|r"
+            elseif m.alts and #m.alts > 0 then
+                extra = "  " .. W.Hex(C.dim) .. "+" .. #m.alts .. (#m.alts == 1 and " alt" or " alts") .. "|r"
+            end
+            c[2]:SetText(SL.ClassColor(m.class, m.name) .. extra)
             c[3]:SetText(className(m.class))
             c[4]:SetText(m.rank)
             W.Colour(c[4], C.muted)
@@ -80,7 +87,7 @@ local function buildStandings(p)
             W.Colour(c[7], C.gold)
             c[8]:SetText(SL.FormatInt(m.cp))
             W.Colour(c[8], C.teal)
-            if m.name == SL.me then row.selected:Show() else row.selected:Hide() end
+            if m.name == SL.epgp:Main(SL.me) then row.selected:Show() else row.selected:Hide() end
         end,
         function(index)
             if STAND_KEYS[index] then
@@ -99,7 +106,9 @@ local function buildStandings(p)
         for i, m in ipairs(all) do
             m.place = i
             m.rank = SL.Guild:RankName(m.name)
+            m.alts = SL.Alts:Of(m.name)
             if search == "" or m.name:lower():find(search, 1, true)
+                or table.concat(m.alts, "\n"):lower():find(search, 1, true)
                 or className(m.class):lower():find(search, 1, true) then
                 rows[#rows + 1] = m
             end
@@ -571,11 +580,83 @@ local function buildSettings(p)
 end
 
 ----------------------------------------------------------------------
+-- Alts: which characters share a main's points
+----------------------------------------------------------------------
+local ALT_COLS = { { 280 }, { 280 }, { 110, "RIGHT" }, { 110, "RIGHT" }, { 96, "RIGHT" } }
+
+local function buildAlts(p)
+    local picked
+    local function say(text, bad)
+        p.message:SetText(text or "")
+        W.Colour(p.message, bad and C.orange or C.gold)
+    end
+    local box = W.Box(p, PW, 108, 0, 0, C.card, C.line)
+    W.Label(box, "Link an alt to a main", 14, -12, 500, "h2")
+    W.Label(box, "An alt shares its main's EP, GP and CP: it bids with the main's priority, and what it earns or is "
+        .. "charged goes to the main.", 14, -34, PW - 28, "muted")
+    W.Label(box, "Alt", 14, -72, 30, "muted")
+    local alt = W.Edit(box, 220, 44, -65, false, "Alt's name")
+    W.Label(box, "Main", 284, -72, 36, "muted")
+    local main = W.Edit(box, 220, 322, -65, false, "Main's name")
+    local function link()
+        local ok, message = SL.Alts:Link(alt:GetText(), main:GetText())
+        if ok then
+            alt:SetText("")
+            main:SetText("")
+        end
+        say(message, not ok)
+    end
+    main:SetScript("OnEnterPressed", function(self)
+        link()
+        self:ClearFocus()
+    end)
+    W.Button(box, "Link alt", 180, PW - 194, -65, link, "primary")
+
+    p.list = W.Table(p, ALT_COLS, { "Alt", "Main", "EP", "GP", "PR" }, PW, 312, 26, 0, -120,
+        function(row)
+            row:SetScript("OnClick", function(self)
+                picked = self.item.alt
+                p.refresh()
+            end)
+        end,
+        function(row, link)
+            local c = row.cells
+            local ep, gp, pr = SL.epgp:Get(link.main)
+            c[1]:SetText(link.alt)
+            c[2]:SetText(link.main)
+            c[3]:SetText(SL.FormatInt(ep))
+            c[4]:SetText(SL.FormatInt(gp))
+            c[5]:SetText(SL.FormatPR(pr))
+            W.Colour(c[5], C.gold)
+            if row.selected then
+                if link.alt == picked then row.selected:Show() else row.selected:Hide() end
+            end
+        end)
+    W.Button(p, "Unlink selected", 150, 0, -442, function()
+        if not picked then return say("Select a link in the list first.", true) end
+        local ok, message = SL.Alts:Unlink(picked)
+        if ok then picked = nil end
+        say(message, not ok)
+    end, "ghost")
+    p.message = W.Label(p, "", 164, -449, PW - 164, "muted")
+    p.foot = W.Label(p, "", 0, -474, PW, "muted")
+
+    p.refresh = function()
+        local rows = SL.Alts:List()
+        p.list:SetData(rows)
+        p.foot:SetText(string.format("%d alt(s) linked%s%s", #rows, DOT, SL.Guild:CanWrite()
+            and "links are shared with the guild; unlinking leaves the points with the main"
+            or "only officers can link or unlink"))
+    end
+end
+
+----------------------------------------------------------------------
 local BUILDERS = {
     Standings = buildStandings,
     Loot = buildLoot,
     Raid = buildRaid,
     History = buildHistory,
+    Alts = buildAlts,
     Settings = buildSettings,
     BiS = function(p)
         local inner = SL.BiSPanel:Build(p)

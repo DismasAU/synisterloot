@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 0.8.1, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 0.9.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 ## Install
 
@@ -59,6 +59,12 @@ Only the officer who started the raid pays out, so a kill is never awarded twice
 
  With no raid being tracked, the Master Looter is asked after each kill instead, as before. `/sl raid start` and `/sl raid end` do the same from chat.
 
+## Mains and alts
+
+On the Alts tab an officer types an alt's name and its main's name and presses **Link alt** (`/sl link <alt> > <main>` does the same). From then on the alt uses the main's EP, GP and CP: it bids with the main's priority, EP it earns goes to the main, and an item it wins charges the main. A main and its alt in the same raid are paid once. Whatever the alt held before linking is moved to the main in one recorded adjustment. Links are shared with the whole guild like the guild rules.
+
+**Unlink selected** stops the sharing; everything earned stays with the main and the alt starts from zero. An alt cannot have alts of its own.
+
 ## BiS lists (OXM.gg)
 
 Open `/sl bis` and paste an export from the OXM BiS Manager (`OXM:...`). It is checked as soon as you paste it; then choose Guild or Personal and press **Approve and sync**.
@@ -109,7 +115,6 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 
 ## What is not built yet
 
-- Main/alt linking (each character has its own balance).
 - Attendance tracking and standby; EP is awarded by hand or from the boss-kill prompt.
 - Export/backup, and ledger compaction (a brand-new install downloads the full history, which will get slow after many months).
 - Legendary, recipe and guild-bank allocation rules beyond editing the cost by hand.

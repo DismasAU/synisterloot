@@ -398,7 +398,7 @@ end)
 test("every window builds and refreshes; slash commands run", function()
     for _, client in ipairs({ dray, thorn }) do
         local SL = client.SL
-        for _, tab in ipairs({ "Standings", "Loot", "History", "Officer", "BiS", "Settings" }) do SL.MainWindow:Show(tab) end
+        for _, tab in ipairs({ "Standings", "Loot", "History", "Officer", "Alts", "BiS", "Settings" }) do SL.MainWindow:Show(tab) end
         -- Settings tab: value boxes save when they lose focus. The first twelve are the guild rules.
         local boxes = {}
         for _, frame in ipairs(client.frames) do
@@ -439,7 +439,7 @@ test("every window builds and refreshes; slash commands run", function()
         H.advance(1)
         D.Loot:Remove(entry)
         for _, cmd in ipairs({ "", "help", "ml", "add 1002", "bis", "bis find 12640", "set", "set bidDuration 45",
-            "raid", "price", "price TRINKET 175", "itemgp 1002 300", "ep 10 test", "cp 5 test", "adjust Thorn Wick 1 2 3 note",
+            "raid", "alts", "link", "unlink Nobody", "price", "price TRINKET 175", "itemgp 1002 300", "ep 10 test", "cp 5 test", "adjust Thorn Wick 1 2 3 note",
             "decay", "sync", "rebuild", "diag", "test", "test", "debug", "debug", "nonsense" }) do
             client.env.SlashCmdList.SYNISTERLOOT(cmd)
         end
@@ -553,6 +553,48 @@ test("raid tracking: start awards attendance, boss kills award EP once, end stop
     dray.autoConfirm = true
     eq(#dray.popups, asked + 1, "the boss-kill question comes back once tracking stops")
     eq((D.epgp:Get("Thorn Wick")), expected, "nothing is awarded automatically after the raid ends")
+end)
+
+test("alts: an alt shares its main's points, links sync, awards go to the main once", function()
+    -- "Late Comer" becomes Thorn's alt. Whatever Late held moves to Thorn.
+    local thornEp, lateEp = (D.epgp:Get("Thorn Wick")), (D.epgp:Get("Late Comer"))
+    assert(lateEp > 0, "the alt holds something before linking")
+    eq((T.Alts:Link("Late Comer", "Thorn Wick")), false, "a member cannot link")
+    eq((D.Alts:Link("Late Comer", "Late Comer")), false)
+    eq((D.Alts:Link("Nobody Here", "Thorn Wick")), false)
+    assert(D.Alts:Link("late", "thorn"))
+    eq((D.Alts:Link("Ala Tar", "Late Comer")), false, "an alt cannot be a main")
+    eq((D.Alts:Link("Thorn Wick", "Ala Tar")), false, "a main with alts cannot become an alt")
+    H.advance(10)
+    eq(T.Alts:Main("Late Comer"), "Thorn Wick", "the link reaches members")
+    eq((D.epgp:Get("Thorn Wick")), thornEp + lateEp, "the alt's points moved to the main")
+    eq((T.epgp:Get("Late Comer")), thornEp + lateEp, "the alt reads its main's points")
+    eq(D.epgp:PR("Late Comer"), D.epgp:PR("Thorn Wick"))
+    local listed = 0
+    for _, row in ipairs(D.epgp:Standings()) do
+        if row.name == "Late Comer" then listed = listed + 1 end
+    end
+    eq(listed, 0, "a linked alt is not a separate row in standings")
+
+    -- Awards: main and alt together are paid once; an item won on the alt charges the main.
+    local ep, gp = D.epgp:Get("Thorn Wick")
+    D.epgp:AwardEP({ "Thorn Wick", "Late Comer", "Ala Tar" }, 10, "both characters present", D.me)
+    eq((D.epgp:Get("Thorn Wick")), ep + 10, "one award for main and alt together")
+    local tx = D.epgp:AwardItem("Late Comer", "MS", 100, 12640, D.me, "")
+    eq(tx.d[1].n, "Thorn Wick")
+    eq(select(2, D.epgp:Get("Thorn Wick")), gp + 100, "GP for an item won on the alt goes to the main")
+    assert(D.epgp:Adjust("Late Comer", 5, 0, 0, "on the alt", D.me))
+    eq((D.epgp:Get("Thorn Wick")), ep + 15)
+    H.advance(10)
+    eq((T.epgp:Get("Thorn Wick")), ep + 15, "everything replicates against the main")
+
+    -- Unlinking leaves the points with the main.
+    assert(D.Alts:Unlink("Late Comer"))
+    H.advance(10)
+    eq(T.Alts:Main("Late Comer"), "Late Comer")
+    eq((D.epgp:Get("Late Comer")), 0)
+    eq((D.epgp:Get("Thorn Wick")), ep + 15)
+    eq(T.Config:Digest(), D.Config:Digest())
 end)
 
 print(string.format("\n%d tests passed.", passed))
