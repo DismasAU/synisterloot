@@ -232,7 +232,7 @@ local function buildRaid(p)
     local function section(title, detail, y)
         local box = W.Box(p, PW, 108, 0, y, C.card, C.line)
         W.Label(box, title, 14, -12, 500, "h2")
-        W.Label(box, detail, 14, -34, PW - 28, "muted")
+        box.detail = W.Label(box, detail, 14, -34, PW - 28, "muted")
         return box
     end
 
@@ -281,8 +281,10 @@ local function buildRaid(p)
     end)
 
     local d = section("Decay", "", -240)
-    p.decayText = W.Label(d, "", 14, -72, 600, "body")
-    W.Button(d, "Apply decay now", 180, PW - 194, -65, function()
+    d:SetHeight(76)
+    p.decayText = d.detail
+    p.decayText:SetWidth(600)
+    W.Button(d, "Apply decay now", 180, PW - 194, -24, function()
         if not guard() then return end
         local pct = SL.settings.decayPercent or 0
         SL.Confirm(string.format("Apply %d%% decay to every member's EP%s?", pct,
@@ -292,7 +294,7 @@ local function buildRaid(p)
         end)
     end)
 
-    local l = section("Loot", "Bidding and awards happen in the Master Looter window.", -360)
+    local l = section("Loot", "Bidding and awards happen in the Master Looter window.", -328)
     l:SetHeight(92)
     W.Button(l, "Open Master Looter window", 220, 14, -54, function() SL.MasterWindow:Show() end)
 

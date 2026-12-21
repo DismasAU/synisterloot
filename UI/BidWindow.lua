@@ -76,15 +76,20 @@ local function build()
     f.bis = W.Chips(f, 392, 14, -160, 2)
 
     -- Your own standing
-    f.tiles = W.Tiles(f, { "EP", "GP", "PR", "CP" }, 392, 14, -218)
+    -- Everything below the BiS chips sits in one frame, so it can move up when they need one row.
+    local lower = CreateFrame("Frame", nil, f)
+    lower:SetSize(420, 616)
+    lower:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+    f.lower = lower
+    f.tiles = W.Tiles(lower, { "EP", "GP", "PR", "CP" }, 392, 14, -218)
     f.stats = f.tiles.values
 
-    f.note = W.Label(f, "", 14, -276, 392, "muted")
+    f.note = W.Label(lower, "", 14, -276, 392, "muted")
 
     -- Response options
     f.options = {}
     for i, key in ipairs(ORDER) do
-        local card = W.Box(f, 392, 46, 14, -298 - (i - 1) * 52, C.card, C.line, "Button")
+        local card = W.Box(lower, 392, 46, 14, -298 - (i - 1) * 52, C.card, C.line, "Button")
         card.key = key
         card.ring = W.Ring(card)
         card.ring:SetPoint("LEFT", card, "LEFT", 11, 0)
@@ -119,8 +124,8 @@ local function build()
     end)
     f.cp = cp
 
-    f.result = W.Label(f, "", 14, -510, 392, "muted")
-    f.submit = W.Button(f, "Submit response", 392, 14, -534, function()
+    f.result = W.Label(lower, "", 14, -510, 392, "muted")
+    f.submit = W.Button(lower, "Submit response", 392, 14, -534, function()
         if not choice then return end
         local ok, why = SL.Session:Submit(choice, choice == "COS" and cpBid or 0)
         if not ok then
@@ -128,7 +133,7 @@ local function build()
             W.Colour(f.result, C.red)
         end
     end, "primary", 40)
-    f.foot = W.Label(f, "Your bid is private and visible only to the Master Looter.", 14, -586, 392, "small")
+    f.foot = W.Label(lower, "Your bid is private and visible only to the Master Looter.", 14, -586, 392, "small")
     f.foot:SetJustifyH("CENTER")
 
     local elapsed, slow = 0, 0
@@ -206,6 +211,19 @@ function Bid:Refresh()
     if #chips == 0 then chips[1] = { "Not on any imported BiS list", "muted" } end
     if SL.Session:PersonalBis(cur.itemID) then chips[#chips + 1] = { "On your BiS list", "gold" } end
     f.bis:Set(chips)
+    -- Close the gap a single row of chips would leave, keeping the window's top edge where it is.
+    local lift = (2 - math.max(1, f.bis.rows or 2)) * 26
+    if lift ~= f.lift then
+        f.lift = lift
+        local left, top = f:GetLeft(), f:GetTop()
+        f.lower:ClearAllPoints()
+        f.lower:SetPoint("TOPLEFT", f, "TOPLEFT", 0, lift)
+        f:SetHeight(616 - lift)
+        if left and top and UIParent then
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+        end
+    end
 
     -- Eligibility
     local canGear, why = SL.Session:MyEligibility()

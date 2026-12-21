@@ -479,6 +479,7 @@ function W.Chips(parent, width, x, y, maxRows)
             end
         end
         for i = #items + 1, #pool do pool[i]:Hide() end
+        holder.rows = shown > 0 and math.min(row + 1, maxRows or 1) or 0
         return shown
     end
     return holder
