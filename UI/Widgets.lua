@@ -309,7 +309,10 @@ function W.Edit(parent, width, x, y, numeric, placeholder)
             if (self:GetText() or "") == "" and not self.slFocus then self.hint:Show() else self.hint:Hide() end
         end
     end
-    e:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    e:SetScript("OnEscapePressed", function(self)
+        if self.onCancel then self.onCancel(self) end
+        self:ClearFocus()
+    end)
     e:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     e:SetScript("OnEditFocusGained", function(self)
         self.slFocus = true
@@ -320,6 +323,7 @@ function W.Edit(parent, width, x, y, numeric, placeholder)
         self.slFocus = false
         skin(self, C.card, C.line)
         hint(self)
+        if self.onCommit then self.onCommit(self) end
     end)
     e:SetScript("OnTextChanged", function(self)
         hint(self)

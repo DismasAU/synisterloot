@@ -306,32 +306,128 @@ end
 ----------------------------------------------------------------------
 -- Settings
 ----------------------------------------------------------------------
+-- label, setting, hint, minimum, maximum, whole numbers only
 local RULES = {
-    { "Base GP", "baseGP" }, { "Main Spec cost", "msMult", "x" }, { "Off Spec cost", "osMult", "x" },
-    { "Bid timer", "bidDuration", "s" }, { "Officer rank", "officerRank" }, { "Decay", "decayPercent", "%" },
-    { "Cosmetic minimum bid", "cpMinBid", " CP" }, { "Cosmetic bid step", "cpIncrement", " CP" },
-    { "Attendance EP", "epAttendance" }, { "Boss kill EP", "epBoss" },
+    { "Base GP", "baseGP", "added to everyone's GP", 1, 1000000, true },
+    { "Main Spec cost", "msMult", "x the item's GP cost", 0, 10 },
+    { "Off Spec cost", "osMult", "x the item's GP cost", 0, 10 },
+    { "Bid timer", "bidDuration", "seconds", 5, 600, true },
+    { "Officer rank", "officerRank", "0 = guild master", 0, 9, true },
+    { "Decay", "decayPercent", "percent", 0, 100 },
+    { "Cosmetic minimum bid", "cpMinBid", "CP", 0, 1000000, true },
+    { "Cosmetic bid step", "cpIncrement", "CP", 1, 1000000, true },
+    { "Attendance EP", "epAttendance", "EP", 0, 1000000, true },
+    { "Boss kill EP", "epBoss", "EP", 0, 1000000, true },
+    { "Loot quality queued", "minQuality", "3 = rare, 4 = epic", 0, 5, true },
 }
 
-local function buildSettings(p)
-    p.message = W.Label(p, "", 0, -468, PW, "muted")
-    W.Colour(p.message, C.gold)
-    local function say(text) p.message:SetText(text or "") end
+local OPTIONS = {
+    { "closeEarly", "Close bidding once everyone has answered" },
+    { "announce", "Announce awards in raid chat" },
+    { "strictEligibility", "Block Main and Off Spec bids on unusable items" },
+    { "bossPrompt", "Offer to award EP after a boss kill" },
+    { "decayGP", "Decay reduces gear GP as well as EP" },
+    { "testMode", "Test mode: bidding without a master-loot raid" },
+}
 
-    local rules = W.Box(p, 446, 330, 0, 0, C.card, C.line)
-    W.Label(rules, "Guild rules", 14, -12, 300, "h2")
-    W.Label(rules, "Change one with  /sl set <name> <value>", 14, -34, 418, "muted")
-    p.rules = {}
-    for i, rule in ipairs(RULES) do
-        local y = -62 - (i - 1) * 26
-        W.Label(rules, rule[1], 14, y, 200, "body")
-        local key = W.Label(rules, rule[2], 200, y, 130, "small")
-        W.Colour(key, C.dim)
-        local value = W.Label(rules, "", 316, y, 116, "strong")
-        value:SetJustifyH("RIGHT")
-        p.rules[i] = value
-        if i < #RULES then W.Divider(rules, 14, y - 20, 418) end
+local SLOT_NAMES = {
+    INVTYPE_HEAD = "Head", INVTYPE_NECK = "Neck", INVTYPE_SHOULDER = "Shoulder", INVTYPE_CLOAK = "Back",
+    INVTYPE_CHEST = "Chest", INVTYPE_ROBE = "Chest (robe)", INVTYPE_WRIST = "Wrist", INVTYPE_HAND = "Hands",
+    INVTYPE_WAIST = "Waist", INVTYPE_LEGS = "Legs", INVTYPE_FEET = "Feet", INVTYPE_FINGER = "Finger",
+    INVTYPE_TRINKET = "Trinket", INVTYPE_WEAPON = "One-hand", INVTYPE_WEAPONMAINHAND = "Main hand",
+    INVTYPE_WEAPONOFFHAND = "Off hand", INVTYPE_2HWEAPON = "Two-hand", INVTYPE_SHIELD = "Shield",
+    INVTYPE_HOLDABLE = "Held in off hand", INVTYPE_RANGED = "Bow", INVTYPE_RANGEDRIGHT = "Gun, crossbow, wand",
+    INVTYPE_THROWN = "Thrown", INVTYPE_RELIC = "Relic",
+}
+
+local function shown(n)
+    if n == nil then return "" end
+    return tostring(n)
+end
+
+local function buildSettings(p)
+    p.message = W.Label(p, "", 0, -456, PW, "muted")
+    local function say(text, bad)
+        p.message:SetText(text or "")
+        W.Colour(p.message, bad and (C.orange or C.gold) or C.gold)
     end
+    local fields = {}
+
+    -- A value box that saves on Enter or when you click away, and reverts on Escape or bad input.
+    -- officersOnly = false lets anyone edit (officerRank only decides whom this client trusts).
+    local function field(parent, x, y, width, name, get, put, low, high, whole, officersOnly)
+        local e = W.Edit(parent, width, x, y)
+        e:SetHeight(24)
+        if e.SetJustifyH then e:SetJustifyH("RIGHT") end
+        e.get, e.officersOnly = get, officersOnly
+        e.onCancel = function(self) self:SetText(shown(get())) end
+        e.onCommit = function(self)
+            local text = (self:GetText() or ""):gsub("^%s+", ""):gsub("%s+$", "")
+            local n = tonumber(text)
+            if text == "" or n == get() then self:SetText(shown(get())) return end
+            if officersOnly and not SL.Guild:CanWrite() then
+                self:SetText(shown(get()))
+                return say("Only officers can change guild rules.", true)
+            end
+            if not n or n < low or n > high or (whole and n ~= math.floor(n)) then
+                self:SetText(shown(get()))
+                return say(string.format("%s needs a %s from %s to %s.", name, whole and "whole number" or "number",
+                    shown(low), shown(high)), true)
+            end
+            put(n)
+            self:SetText(shown(get()))
+            say(name .. " set to " .. shown(n) .. ".")
+            SL:Fire("STANDINGS")
+        end
+        fields[#fields + 1] = e
+        return e
+    end
+
+    local box = W.Box(p, 446, 424, 0, 0, C.card, C.line)
+    local title = W.Label(box, "Guild rules", 14, -12, 300, "h2")
+    local hint = W.Label(box, "", 14, -34, 418, "muted")
+    local rulesPane = CreateFrame("Frame", nil, box)
+    rulesPane:SetAllPoints(box)
+    local pricePane = CreateFrame("Frame", nil, box)
+    pricePane:SetAllPoints(box)
+    pricePane:Hide()
+
+    for i, rule in ipairs(RULES) do
+        local y = -62 - (i - 1) * 30
+        local key = rule[2]
+        W.Label(rulesPane, rule[1], 14, y - 4, 180, "body")
+        local note = W.Label(rulesPane, rule[3], 196, y - 5, 146, "small")
+        W.Colour(note, C.dim)
+        field(rulesPane, 352, y, 80, rule[1], function() return SL.settings[key] end,
+            function(n) SL.settings[key] = n end, rule[4], rule[5], rule[6], key ~= "officerRank")
+    end
+
+    for i, slot in ipairs(SL.Items.SLOT_ORDER) do
+        local column, row = (i - 1) % 2, math.floor((i - 1) / 2)
+        local x, y = 14 + column * 216, -62 - row * 28
+        local name = SLOT_NAMES[slot] or slot:gsub("INVTYPE_", "")
+        W.Label(pricePane, name, x, y - 4, 132, "body")
+        field(pricePane, x + 138, y, 64, name .. " GP cost",
+            function() return SL.Items.Price(slot, nil, SL.settings) end,
+            function(n)
+                SL.settings.prices[slot] = (n ~= SL.Items.SLOT_PRICES[slot]) and n or nil
+            end, 0, 1000000, true, true)
+    end
+
+    local showPrices = false
+    local swap
+    local function layout()
+        if showPrices then rulesPane:Hide() pricePane:Show() else pricePane:Hide() rulesPane:Show() end
+        title:SetText(showPrices and "GP cost by slot" or "Guild rules")
+        swap:SetText(showPrices and "Guild rules" or "GP cost by slot")
+        local can = SL.Guild:CanWrite()
+        hint:SetText(not can and "Only officers can change these."
+            or "Click a value, type the new one, press Enter.")
+    end
+    swap = W.Button(box, "GP cost by slot", 130, 302, -10, function()
+        showPrices = not showPrices
+        layout()
+    end, nil, 24)
 
     local sync = W.Box(p, 446, 122, 462, 0, C.card, C.line)
     W.Label(sync, "Sync", 14, -12, 300, "h2")
@@ -342,37 +438,55 @@ local function buildSettings(p)
         say("Asked online guild members for anything this client is missing.")
     end)
 
-    local test = W.Box(p, 446, 96, 462, -134, C.card, C.line)
-    W.Label(test, "Test mode", 14, -12, 300, "h2")
-    W.Para(test, "Queue loot and run bidding without a master-loot raid. Awards still change real points.",
-        14, -34, 418)
-    p.test = W.Check(test, "Test mode on", 14, -70, function(_, on)
-        SL.settings.testMode = on
-        say(on and "Test mode on. Reverse test awards in History afterwards." or "Test mode off.")
-    end)
+    local opts = W.Box(p, 446, 202, 462, -134, C.card, C.line)
+    W.Label(opts, "Options", 14, -12, 300, "h2")
+    p.options = {}
+    for i, option in ipairs(OPTIONS) do
+        local key, text = option[1], option[2]
+        local check
+        check = W.Check(opts, text, 14, -42 - (i - 1) * 25, function(_, on)
+            if key ~= "testMode" and not SL.Guild:CanWrite() then
+                check:SetChecked(SL.settings[key] and true or false)
+                return say("Only officers can change guild rules.", true)
+            end
+            SL.settings[key] = on
+            say(text .. ": " .. (on and "on" or "off") .. "."
+                .. ((key == "testMode" and on) and " Awards still change real points; reverse them in History." or ""))
+            SL:Fire("STANDINGS")
+        end)
+        p.options[key] = check
+    end
 
-    local look = W.Box(p, 446, 88, 462, -242, C.card, C.line)
+    local look = W.Box(p, 446, 76, 462, -348, C.card, C.line)
     W.Label(look, "Windows", 14, -12, 300, "h2")
-    W.Button(look, "Reset window positions", 180, 14, -44, function()
+    W.Button(look, "Reset window positions", 180, 14, -38, function()
         W.ResetWindows()
         say("Windows moved back to their default positions.")
     end)
-    p.fonts = W.Check(look, "Use the game's own font", 212, -50, function(_, on)
+    p.fonts = W.Check(look, "Use the game's own font", 212, -44, function(_, on)
         if type(SynisterLootDB) == "table" then SynisterLootDB.plainFonts = on or nil end
         say("Type /reload to apply the font change.")
     end)
 
-    W.Label(p, "Prices: /sl price" .. DOT .. "all commands: /sl help", 0, -346, PW, "muted")
+    W.Label(p, "Rules and prices are saved on this computer. The Master Looter's own settings decide each award."
+        .. DOT .. "One item's price: /sl itemgp", 0, -434, PW, "muted")
 
     p.refresh = function()
-        for i, rule in ipairs(RULES) do
-            local v = SL.settings[rule[2]]
-            p.rules[i]:SetText(v == nil and "-" or (tostring(v) .. (rule[3] or "")))
+        local can = SL.Guild:CanWrite()
+        for _, e in ipairs(fields) do
+            if not e.slFocus then e:SetText(shown(e.get())) end
+            local open = can or not e.officersOnly
+            e:EnableMouse(open)
+            e:SetAlpha(open and 1 or 0.55)
         end
-        p.test:SetChecked(SL.settings.testMode and true or false)
+        for key, check in pairs(p.options) do
+            check:SetChecked(SL.settings[key] and true or false)
+            if can or key == "testMode" then check:Enable() else check:Disable() end
+        end
         p.fonts:SetChecked(W.PlainFonts())
         p.syncText:SetText(string.format("%d ledger entries%sguild: %s\nYou are %s.", SL.epgp:Count(), DOT,
             tostring(SL.guildKey), SL.Guild:CanWrite() and "an officer" or "a member (read only)"))
+        layout()
     end
 end
 

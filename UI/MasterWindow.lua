@@ -393,7 +393,7 @@ function Master:Refresh()
         f.preview:SetText("[Synister Loot] " .. SL.Session.AwardText(targetBid.name, targetBid.type, amount, link, pr))
     else
         f.preview:SetText(SL.settings.announce and "The award is announced here once a winner is chosen."
-            or "Announcements are off (/sl set announce true).")
+            or "Announcements are off. Turn them on in Settings.")
     end
 
     setEnabled(f.reopen, ml ~= nil and ml.state == "closed")

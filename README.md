@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 0.4.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 0.4.1, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 ## Install
 
@@ -67,7 +67,7 @@ BiS is information only. It never changes who wins.
 | `/sl ep <amount> <reason>`, `/sl cp <amount> <reason>` | Award EP or CP to your group |
 | `/sl adjust <name> <ep> <gp> <cp> <reason>` | Adjust one character |
 | `/sl decay` | Apply decay (10% by default) |
-| `/sl set`, `/sl price`, `/sl itemgp` | Settings and prices |
+| `/sl set`, `/sl price`, `/sl itemgp` | Settings and prices (rules and slot prices can also be edited in the Settings tab) |
 | `/sl test` | Test mode: queue loot and run bidding outside a master-loot raid |
 | `/sl sync`, `/sl diag`, `/sl debug` | Sync now, client diagnostics, debug output |
 

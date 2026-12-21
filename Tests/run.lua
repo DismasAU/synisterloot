@@ -342,7 +342,31 @@ end)
 test("every window builds and refreshes; slash commands run", function()
     for _, client in ipairs({ dray, thorn }) do
         local SL = client.SL
-        for _, tab in ipairs({ "Standings", "History", "Officer", "BiS" }) do SL.MainWindow:Show(tab) end
+        for _, tab in ipairs({ "Standings", "Loot", "History", "Officer", "BiS", "Settings" }) do SL.MainWindow:Show(tab) end
+        -- Settings tab: value boxes save when they lose focus. The first eleven are the guild rules.
+        local boxes = {}
+        for _, frame in ipairs(client.frames) do
+            if frame.onCommit then boxes[#boxes + 1] = frame end
+        end
+        eq(#boxes, 11 + #SL.Items.SLOT_ORDER, "one box per rule and per slot")
+        local function typeInto(box, text)
+            box:SetText(text)
+            box.__scripts.OnEditFocusLost(box)
+        end
+        local officer = client == dray
+        typeInto(boxes[4], "60")
+        eq(SL.settings.bidDuration, officer and 60 or 30, "only officers change the bid timer")
+        typeInto(boxes[4], "abc")
+        typeInto(boxes[4], "2")
+        eq(SL.settings.bidDuration, officer and 60 or 30, "bad values are refused")
+        eq(boxes[4]:GetText(), officer and "60" or "30", "the box goes back to the saved value")
+        typeInto(boxes[2], "0.75")
+        eq(SL.settings.msMult, officer and 0.75 or 1, "multipliers take decimals")
+        typeInto(boxes[2], "1")
+        typeInto(boxes[12], "140")
+        eq(SL.Items.Price("INVTYPE_HEAD", nil, SL.settings), officer and 140 or 100, "slot prices are editable")
+        typeInto(boxes[12], "100")
+        eq(SL.settings.prices.INVTYPE_HEAD, nil, "a default price is not stored")
         SL.MasterWindow:Show()
         local entry = D.Loot:Add(12640)
         assert(D.Session:Start(entry, 100, false))
