@@ -135,7 +135,7 @@ end
 ----------------------------------------------------------------------
 local function buildLoot(p)
     W.Label(p, "Loot awards", 0, -2, 400, "h1")
-    W.Button(p, "Open Master Looter window", 210, PW - 210, -1, function() SL.MasterWindow:Show() end)
+    p.openMaster = W.Button(p, "Open Master Looter window", 210, PW - 210, -1, function() SL.MasterWindow:Show() end)
     p.list = W.Table(p, LOOT_COLS, { "When", "Item", "Winner", "Bid", "Cost" }, PW, 423, 28, 0, -40,
         function(row)
             row:SetScript("OnEnter", function(self) if self.item.i then W.ItemTooltip(self, self.item.i) end end)
@@ -154,6 +154,7 @@ local function buildLoot(p)
         end)
     p.foot = W.Label(p, "", 0, -472, PW, "muted")
     p.refresh = function()
+        shown(p.openMaster, SL.Loot:CanMaster())
         local officer = SL.Guild:CanWrite()
         shown(p.reasonLabel, officer)
         shown(p.reason, officer)
@@ -871,4 +872,5 @@ function Main:OnInit()
     SL:Listen("STANDINGS", refresh)
     SL:Listen("DB_CHANGED", refresh)
     SL:Listen("GUILD", refresh)
+    SL:Listen("GROUP", refresh)
 end

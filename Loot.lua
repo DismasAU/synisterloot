@@ -15,6 +15,12 @@ function L:ShouldTrack()
     return master and looter == SL.me
 end
 
+-- Who gets a way into the Master Looter window: officers, and whoever is handing out
+-- loot right now (the group's master looter, or anyone in test mode).
+function L:CanMaster()
+    return SL.Guild:CanWrite() or self:ShouldTrack() or false
+end
+
 local function slotItem(slot)
     local link = GetLootSlotLink(slot)
     if SL.IsSecret(link) or type(link) ~= "string" then return nil end

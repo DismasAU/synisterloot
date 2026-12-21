@@ -37,7 +37,9 @@ local function tooltip(self)
         GameTooltip:AddLine(("EP %d   GP %d   PR %.3f   CP %d"):format(ep, gp, pr, cp), 1, 1, 1)
     end
     GameTooltip:AddLine("Left-click: open Synister Loot", 0.7, 0.7, 0.7)
-    GameTooltip:AddLine("Right-click: Master Looter window", 0.7, 0.7, 0.7)
+    if SL.Loot:CanMaster() then
+        GameTooltip:AddLine("Right-click: Master Looter window", 0.7, 0.7, 0.7)
+    end
     GameTooltip:AddLine("Drag: move this button", 0.7, 0.7, 0.7)
     GameTooltip:Show()
 end
@@ -66,7 +68,11 @@ function Button:Build()
     ring:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
 
     button:SetScript("OnClick", function(_, mouse)
-        if mouse == "RightButton" then SL.MasterWindow:Toggle() else SL.MainWindow:Toggle() end
+        if mouse ~= "RightButton" then
+            SL.MainWindow:Toggle()
+        elseif SL.Loot:CanMaster() then
+            SL.MasterWindow:Toggle()
+        end
     end)
     button:SetScript("OnDragStart", function(self)
         if GameTooltip then GameTooltip:Hide() end
