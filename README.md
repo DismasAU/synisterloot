@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 0.4.1, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 0.5.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 ## Install
 
@@ -46,6 +46,8 @@ Default GP prices: armour, rings, necks, cloaks and ranged 100; shields and off-
 ## Who can change points
 
 Guild members at or above the officer rank (`/sl set officerRank`, default 1, where 0 is the guild master). Every client checks the sender of a change against the guild roster and ignores changes from anyone else. Standings are shared over the guild addon channel: when you log in, an online officer sends you whatever you are missing.
+
+Guild rules and prices are shared the same way. When an officer changes one, everyone online receives it, and anyone who logs in later gets it from an online officer. Each setting keeps the time it was changed, so if two officers change the same one, the newer change wins. The officer rank itself is only shared when the guild master sets it. Test mode and the BiS phase filter stay on the computer they were set on.
 
 ## BiS lists (OXM.gg)
 
@@ -99,7 +101,6 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 
 - Main/alt linking (each character has its own balance).
 - Attendance tracking and standby; EP is awarded by hand or from the boss-kill prompt.
-- Syncing settings and prices between officers. Each officer's own settings apply when they are Master Looter.
 - Removing a guild BiS list on other people's computers.
 - Export/backup, and ledger compaction (a brand-new install downloads the full history, which will get slow after many months).
 - Legendary, recipe and guild-bank allocation rules beyond editing the cost by hand.

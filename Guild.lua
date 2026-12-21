@@ -121,6 +121,15 @@ end
 
 function Guild:CanWrite() return self:IsOfficer(SL.me) end
 
+-- Is this character the guild master (rank index 0)?
+function Guild:IsMaster(name)
+    if name == SL.me then
+        if not (IsInGuild and IsInGuild()) then return true end
+        return (myRank() or self:RankOf(name)) == 0
+    end
+    return self:RankOf(name) == 0
+end
+
 function Guild:OnLogin()
     SL:On("GUILD_ROSTER_UPDATE", function() Guild:Refresh() end)
     SL:On("CLUB_MEMBER_UPDATED", function() Guild:Refresh() end)

@@ -53,8 +53,6 @@ local function set(key, value)
         if name:lower() == tostring(key):lower() then key, kind = name, k end
     end
     if not kind then return SL.Print("Unknown setting. Type /sl set to list them.") end
-    -- officerRank only decides whose changes this client trusts, so anyone may set it locally.
-    if key ~= "officerRank" and not officer() then return end
     local parsed
     if kind == "number" then
         parsed = tonumber(value)
@@ -65,9 +63,14 @@ local function set(key, value)
     else
         parsed = tonumber(value) or false -- bisPhase: a number, or anything else for "all phases"
     end
-    SL.settings[key] = parsed
+    if SL.Config.RULES[key] then
+        local ok, err = SL.Config:Set(key, parsed)
+        if not ok then return SL.Print(err) end
+    else
+        SL.settings[key] = parsed -- testMode and bisPhase belong to this computer only
+        SL:Fire("STANDINGS")
+    end
     SL.Print(key .. " = " .. tostring(parsed))
-    SL:Fire("STANDINGS")
 end
 
 local function diag()
@@ -164,7 +167,8 @@ local function handle(msg)
             slot = slot:upper()
             if not slot:find("^INVTYPE_") then slot = "INVTYPE_" .. slot end
             if not SL.Items.SLOT_PRICES[slot] then return SL.Print("Unknown slot. Type /sl price to list them.") end
-            SL.settings.prices[slot] = tonumber(value)
+            local ok, err = SL.Config:Set("p:" .. slot, tonumber(value))
+            if not ok then return SL.Print(err) end
             SL.Print(slot .. " = " .. value .. " GP")
         else
             for _, key in ipairs(SL.Items.SLOT_ORDER) do
@@ -176,7 +180,8 @@ local function handle(msg)
         local itemID = SL.Items.ParseID(rest) or tonumber(rest:match("^(%d+)%s"))
         local value = tonumber(rest:match("(%d+)%s*$"))
         if not itemID or not value or not rest:find("%s") then return SL.Print("Usage: /sl itemgp [item link or ID] <value>") end
-        SL.settings.itemPrices[itemID] = value
+        local ok, err = SL.Config:Set("i:" .. itemID, value)
+        if not ok then return SL.Print(err) end
         SL.Print(SL.Items.Info(itemID).display .. " = " .. value .. " GP")
     elseif cmd == "test" then
         SL.settings.testMode = not SL.settings.testMode

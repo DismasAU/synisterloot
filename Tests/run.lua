@@ -354,12 +354,13 @@ test("every window builds and refreshes; slash commands run", function()
             box.__scripts.OnEditFocusLost(box)
         end
         local officer = client == dray
+        local timer = SL.settings.bidDuration
         typeInto(boxes[4], "60")
-        eq(SL.settings.bidDuration, officer and 60 or 30, "only officers change the bid timer")
+        eq(SL.settings.bidDuration, officer and 60 or timer, "only officers change the bid timer")
         typeInto(boxes[4], "abc")
         typeInto(boxes[4], "2")
-        eq(SL.settings.bidDuration, officer and 60 or 30, "bad values are refused")
-        eq(boxes[4]:GetText(), officer and "60" or "30", "the box goes back to the saved value")
+        eq(SL.settings.bidDuration, officer and 60 or timer, "bad values are refused")
+        eq(boxes[4]:GetText(), tostring(officer and 60 or timer), "the box goes back to the saved value")
         typeInto(boxes[2], "0.75")
         eq(SL.settings.msMult, officer and 0.75 or 1, "multipliers take decimals")
         typeInto(boxes[2], "1")
@@ -394,8 +395,55 @@ test("every window builds and refreshes; slash commands run", function()
     end
     H.advance(30)
     eq(D.settings.bidDuration, 45)
-    eq(T.settings.bidDuration, 30, "a member cannot change settings")
+    eq(T.settings.bidDuration, 45, "the officer's timer reaches a member")
     eq(D.Items.DefaultCost(1002), 300)
+    eq(T.Items.DefaultCost(1002), 300, "item prices reach a member")
+    eq(T.Items.Price("INVTYPE_TRINKET", nil, T.settings), 175, "slot prices reach a member")
+end)
+
+test("settings sync: officers only, newest wins, late joiners catch up", function()
+    -- A member cannot change rules, locally or over the wire.
+    local ok = T.Config:Set("baseGP", 5)
+    eq(ok, false)
+    T.Comms:Send("GUILD", nil, "CFG", "baseGP=5=" .. (thorn.env.time() + 100))
+    H.advance(5)
+    eq(D.settings.baseGP, 1000, "a member's settings message is ignored")
+    eq(A.settings.baseGP, 1000)
+
+    -- An officer's change reaches everyone online, and clearing a price does too.
+    assert(D.Config:Set("osMult", 0.25))
+    assert(D.Config:Set("announce", false))
+    assert(D.Config:Set("p:INVTYPE_TRINKET", nil))
+    H.advance(5)
+    eq(T.settings.osMult, 0.25)
+    eq(A.settings.announce, false)
+    eq(T.Items.Price("INVTYPE_TRINKET", nil, T.settings), 150, "a cleared price goes back to the default")
+    eq(T.Config:Digest(), D.Config:Digest(), "digests agree once settled")
+
+    -- Bad or far-future entries are refused; an older one loses and is corrected.
+    local stamp = D.db.settingsMeta.osMult
+    eq(T.db.settingsMeta.osMult, stamp)
+    D.Comms:Send("GUILD", nil, "CFG", "bidDuration=1=" .. (dray.env.time() + 50) .. ";baseGP=7=" .. (dray.env.time() + 99999)
+        .. ";nonsense=1=5;osMult=0.9=" .. (stamp - 10))
+    H.advance(5)
+    eq(T.settings.bidDuration, 45, "out-of-range values are refused")
+    eq(T.settings.baseGP, 1000, "far-future changes are refused")
+    eq(T.settings.osMult, 0.25, "an older change loses")
+
+    -- Somebody who was offline gets the rules from an officer at login.
+    ala.online = false
+    local fresh = H.newClient("Ala Tar", "MAGE")
+    H.advance(60)
+    eq(fresh.SL.settings.osMult, 0.25, "a fresh install catches up")
+    eq(fresh.SL.settings.bidDuration, 45)
+    eq(fresh.SL.Items.DefaultCost(1002), 300)
+    fresh.online = false
+    ala.online = true
+
+    assert(D.Config:Set("osMult", 0.5))
+    assert(D.Config:Set("announce", true))
+    H.advance(5)
+    eq(T.settings.osMult, 0.5)
 end)
 
 print(string.format("\n%d tests passed.", passed))

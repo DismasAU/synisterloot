@@ -376,10 +376,10 @@ local function buildSettings(p)
                 return say(string.format("%s needs a %s from %s to %s.", name, whole and "whole number" or "number",
                     shown(low), shown(high)), true)
             end
-            put(n)
+            local ok, err = put(n)
             self:SetText(shown(get()))
+            if not ok then return say(err or "That value was not saved.", true) end
             say(name .. " set to " .. shown(n) .. ".")
-            SL:Fire("STANDINGS")
         end
         fields[#fields + 1] = e
         return e
@@ -401,7 +401,7 @@ local function buildSettings(p)
         local note = W.Label(rulesPane, rule[3], 196, y - 5, 146, "small")
         W.Colour(note, C.dim)
         field(rulesPane, 352, y, 80, rule[1], function() return SL.settings[key] end,
-            function(n) SL.settings[key] = n end, rule[4], rule[5], rule[6], key ~= "officerRank")
+            function(n) return SL.Config:Set(key, n) end, rule[4], rule[5], rule[6], key ~= "officerRank")
     end
 
     for i, slot in ipairs(SL.Items.SLOT_ORDER) do
@@ -412,7 +412,7 @@ local function buildSettings(p)
         field(pricePane, x + 138, y, 64, name .. " GP cost",
             function() return SL.Items.Price(slot, nil, SL.settings) end,
             function(n)
-                SL.settings.prices[slot] = (n ~= SL.Items.SLOT_PRICES[slot]) and n or nil
+                return SL.Config:Set("p:" .. slot, (n ~= SL.Items.SLOT_PRICES[slot]) and n or nil)
             end, 0, 1000000, true, true)
     end
 
@@ -451,7 +451,15 @@ local function buildSettings(p)
                 check:SetChecked(SL.settings[key] and true or false)
                 return say("Only officers can change guild rules.", true)
             end
-            SL.settings[key] = on
+            if key == "testMode" then
+                SL.settings[key] = on
+            else
+                local ok, err = SL.Config:Set(key, on)
+                if not ok then
+                    check:SetChecked(SL.settings[key] and true or false)
+                    return say(err, true)
+                end
+            end
             say(text .. ": " .. (on and "on" or "off") .. "."
                 .. ((key == "testMode" and on) and " Awards still change real points; reverse them in History." or ""))
             SL:Fire("STANDINGS")
@@ -470,8 +478,12 @@ local function buildSettings(p)
         say("Type /reload to apply the font change.")
     end)
 
-    W.Label(p, "Rules and prices are saved on this computer. The Master Looter's own settings decide each award."
+    W.Label(p, "Rules and prices are shared with every officer and member online; the newest change wins."
         .. DOT .. "One item's price: /sl itemgp", 0, -434, PW, "muted")
+
+    SL:Listen("SETTINGS", function(sender, count)
+        say(string.format("%d setting(s) updated by %s.", count or 0, tostring(sender)))
+    end)
 
     p.refresh = function()
         local can = SL.Guild:CanWrite()
