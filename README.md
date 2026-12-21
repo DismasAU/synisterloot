@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 0.12.0, first playable build.** The logic passes an automated multi-client simulation, but it has not yet run in the live client. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 1.0.0.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 ## Install
 
