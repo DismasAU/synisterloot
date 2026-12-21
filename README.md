@@ -53,7 +53,7 @@ Guild rules and prices are shared the same way. When an officer changes one, eve
 
 Open `/sl bis` and paste an export from the OXM BiS Manager (`OXM:...`). It is checked as soon as you paste it; then choose Guild or Personal and press **Approve and sync**.
 
-- **Guild reference** lists (officers only) are what the bidding window shows for every item. **Share guild lists** sends them to guild members who are online.
+- **Guild reference** lists are what the bidding window shows for every item. Only officers can add, replace or remove them. A change reaches everyone online straight away, and anyone who logs in later gets it from an online officer. Removing one removes it for the whole guild. The newest change to a list wins.
 - **Personal** lists are yours alone. If an item is on yours, your bidding window says so and the Master Looter sees "BiS: Yes" next to your bid.
 
 BiS is information only. It never changes who wins.
