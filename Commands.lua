@@ -26,6 +26,7 @@ local HELP = {
     "/sl set [name value] - show or change a setting",
     "/sl price [SLOT value] - show or change slot GP prices   /sl itemgp <item> <value>",
     "/sl test - toggle test mode   /sl sync - sync now   /sl diag - client diagnostics",
+    "/sl minimap - show or hide the minimap button",
     "/sl resetwindows - move the windows back to their default positions",
     "/sl fonts - switch between the Synister Loot fonts and the game's own font",
 }
@@ -258,7 +259,10 @@ local function handle(msg)
         SynisterLootDB.plainFonts = (not SynisterLootDB.plainFonts) or nil
         SL.Print((SynisterLootDB.plainFonts and "Using the game's own font." or "Using the Synister Loot fonts.")
             .. " Type /reload to apply.")
+    elseif cmd == "minimap" then
+        SL.Print(SL.MinimapButton:Toggle() and "Minimap button shown." or "Minimap button hidden. /sl minimap brings it back.")
     elseif cmd == "resetwindows" then
+        SL.MinimapButton:Reset()
         SL.W.ResetWindows()
         SL.Print("Windows moved back to their default positions.")
     else
