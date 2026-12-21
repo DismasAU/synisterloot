@@ -117,6 +117,9 @@ local function build()
         local ok, why = SL.Session:Award(target, overriding and f.reason:GetText() or "")
         f.message:SetText(ok and "" or (why or ""))
     end, "primary", 40)
+    -- A long name is cut with "..." instead of running past the button's edges.
+    card.award.text:SetWidth(148)
+    card.award.text:SetWordWrap(false)
     card.override = W.Button(card, "Override with reason", 140, RIGHT_W - 322, -16, function()
         overriding = not overriding
         if not overriding then selectedBidder = nil end
@@ -361,7 +364,8 @@ function Master:Refresh()
             card.title:SetText("No bids yet")
             card.detail:SetText("Waiting for the raid to respond.")
         end
-        card.award:SetText(target and ("Award to " .. target) or "Award")
+        -- First name only: the full name is already in the card beside the button.
+        card.award:SetText(target and ("Award to " .. (target:match("^(%S+)") or target)) or "Award")
         setEnabled(card.award, live and target ~= nil)
         setEnabled(card.override, live and #rows > 0)
         card.override:SetText(overriding and "Use recommended" or "Override with reason")
