@@ -26,9 +26,8 @@ local function bisDisplay(text)
 end
 
 local function build()
-    local f = W.Window("SynisterLootBidWindow", "Synister Loot", 380, 366, false)
-    f:ClearAllPoints()
-    f:SetPoint("CENTER", UIParent, "CENTER", 320, 60)
+    local f = W.Window("SynisterLootBidWindow", "Synister Loot", 380, 366, false,
+        { "LEFT", "LEFT", 40, 60 }, "DIALOG")
     frame = f
 
     f.status = W.Label(f, "", 230, -14, 120)

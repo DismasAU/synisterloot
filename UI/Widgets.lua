@@ -56,18 +56,72 @@ function W.Check(parent, text, x, y, onClick)
     return c
 end
 
-function W.Window(name, title, width, height, escapeCloses)
+W.windows = {}
+
+local function savedPositions()
+    if type(SynisterLootDB) ~= "table" then return nil end
+    if type(SynisterLootDB.windows) ~= "table" then SynisterLootDB.windows = {} end
+    return SynisterLootDB.windows
+end
+
+local function placeWindow(f)
+    local store = savedPositions()
+    local pos = (store and store[f.slName]) or f.slDefault
+    f:ClearAllPoints()
+    f:SetPoint(pos[1], UIParent, pos[2] or pos[1], pos[3] or 0, pos[4] or 0)
+end
+
+local function rememberWindow(f)
+    local store = savedPositions()
+    local point, _, relPoint, x, y = f:GetPoint(1)
+    if store and point then store[f.slName] = { point, relPoint or point, x or 0, y or 0 } end
+end
+
+-- Puts every window back where it started.
+function W.ResetWindows()
+    local store = savedPositions()
+    for _, f in ipairs(W.windows) do
+        if store then store[f.slName] = nil end
+        placeWindow(f)
+    end
+end
+
+-- default = { point, relativePoint, x, y } on UIParent; the player's own placement is remembered.
+-- Windows are opaque and each one comes fully to the front when shown or clicked, so two open
+-- windows never show through one another. strata lets the bid window sit above the others.
+function W.Window(name, title, width, height, escapeCloses, default, strata)
     local f = CreateFrame("Frame", name, UIParent, "BackdropTemplate")
+    f.slName = name
+    f.slDefault = default or { "CENTER", "CENTER", 0, 0 }
     f:SetSize(width, height)
-    f:SetPoint("CENTER")
-    f:SetFrameStrata("HIGH")
+    placeWindow(f)
+    f:SetFrameStrata(strata or "MEDIUM")
+    f:SetToplevel(true)
     f:SetClampedToScreen(true)
-    W.Backdrop(f)
+    W.Backdrop(f, 0.055, 0.061, 0.075, 1)
+    local fill = f:CreateTexture(nil, "BACKGROUND")
+    fill:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
+    fill:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
+    fill:SetColorTexture(0.055, 0.061, 0.075, 1)
     f:EnableMouse(true)
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
-    f:SetScript("OnDragStart", f.StartMoving)
-    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    f:SetScript("OnDragStart", function(self) self:Raise() self:StartMoving() end)
+    f:SetScript("OnDragStop", function(self)
+        self:StopMovingOrSizing()
+        rememberWindow(self)
+    end)
+    f:SetScript("OnMouseDown", function(self) self:Raise() end)
+    f:SetScript("OnShow", function(self)
+        -- Windows that share a group (the big panels) take turns instead of stacking.
+        if self.slGroup then
+            for _, other in ipairs(W.windows) do
+                if other ~= self and other.slGroup == self.slGroup then other:Hide() end
+            end
+        end
+        self:Raise()
+    end)
+    W.windows[#W.windows + 1] = f
     f.title = W.Label(f, title, 14, -12, width - 60, "GameFontNormal")
     f.title:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3])
     local close = CreateFrame("Button", nil, f, "UIPanelCloseButton")

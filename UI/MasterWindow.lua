@@ -15,7 +15,9 @@ local function entryText(entry)
 end
 
 local function build()
-    local f = W.Window("SynisterLootMasterWindow", "Synister Loot - Master Looter", 760, 470, true)
+    local f = W.Window("SynisterLootMasterWindow", "Synister Loot - Master Looter", 760, 470, true,
+        { "CENTER", "CENTER", 200, 0 })
+    f.slGroup = "panel"
     frame = f
 
     ------------------------------------------------------------------ queue

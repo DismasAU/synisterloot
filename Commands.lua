@@ -21,6 +21,7 @@ local HELP = {
     "/sl set [name value] - show or change a setting",
     "/sl price [SLOT value] - show or change slot GP prices   /sl itemgp <item> <value>",
     "/sl test - toggle test mode   /sl sync - sync now   /sl diag - client diagnostics",
+    "/sl resetwindows - move the windows back to their default positions",
 }
 
 local function officer()
@@ -192,6 +193,9 @@ local function handle(msg)
         SL.Print("Debug output " .. (SL.debug and "on." or "off."))
     elseif cmd == "diag" then
         diag()
+    elseif cmd == "resetwindows" then
+        SL.W.ResetWindows()
+        SL.Print("Windows moved back to their default positions.")
     else
         SL.Print("Unknown command. Type /sl help.")
     end

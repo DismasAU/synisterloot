@@ -229,7 +229,9 @@ local BUILDERS = {
 local ORDER = { "Standings", "History", "Officer", "BiS" }
 
 local function build()
-    local f = W.Window("SynisterLootMainWindow", "Synister Loot  |cff888888v" .. SL.version .. "|r", 740, 500, true)
+    local f = W.Window("SynisterLootMainWindow", "Synister Loot  |cff888888v" .. SL.version .. "|r", 740, 500, true,
+        { "CENTER", "CENTER", 200, 0 })
+    f.slGroup = "panel"
     frame = f
     for i, name in ipairs(ORDER) do
         local tab = W.Button(f, name == "BiS" and "BiS Manager" or name, 110, 14 + (i - 1) * 114, -36, function()
