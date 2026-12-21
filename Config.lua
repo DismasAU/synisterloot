@@ -16,7 +16,7 @@ local Config = SL:NewModule("Config")
 local RULES = {
     baseGP = { "n", 1, 1000000, true }, msMult = { "n", 0, 10 }, osMult = { "n", 0, 10 },
     bidDuration = { "n", 5, 600, true }, officerRank = { "n", 0, 9, true }, decayPercent = { "n", 0, 100 },
-    cpMinBid = { "n", 0, 1000000, true }, cpIncrement = { "n", 1, 1000000, true },
+    standbyPercent = { "n", 0, 100 }, cpMinBid = { "n", 0, 1000000, true }, cpIncrement = { "n", 1, 1000000, true },
     epAttendance = { "n", 0, 1000000, true }, epBoss = { "n", 0, 1000000, true },
     epWipe = { "n", 0, 1000000, true }, epStandby = { "n", 0, 1000000, true }, cpRaid = { "n", 0, 1000000, true },
     minQuality = { "n", 0, 5, true },

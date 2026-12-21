@@ -399,12 +399,12 @@ test("every window builds and refreshes; slash commands run", function()
     for _, client in ipairs({ dray, thorn }) do
         local SL = client.SL
         for _, tab in ipairs({ "Standings", "Loot", "History", "Officer", "BiS", "Settings" }) do SL.MainWindow:Show(tab) end
-        -- Settings tab: value boxes save when they lose focus. The first eleven are the guild rules.
+        -- Settings tab: value boxes save when they lose focus. The first twelve are the guild rules.
         local boxes = {}
         for _, frame in ipairs(client.frames) do
             if frame.onCommit then boxes[#boxes + 1] = frame end
         end
-        eq(#boxes, 11 + #SL.Items.SLOT_ORDER, "one box per rule and per slot")
+        eq(#boxes, 12 + #SL.Items.SLOT_ORDER, "one box per rule and per slot")
         local function typeInto(box, text)
             box:SetText(text)
             box.__scripts.OnEditFocusLost(box)
@@ -420,9 +420,9 @@ test("every window builds and refreshes; slash commands run", function()
         typeInto(boxes[2], "0.75")
         eq(SL.settings.msMult, officer and 0.75 or 1, "multipliers take decimals")
         typeInto(boxes[2], "1")
-        typeInto(boxes[12], "140")
+        typeInto(boxes[13], "140")
         eq(SL.Items.Price("INVTYPE_HEAD", nil, SL.settings), officer and 140 or 100, "slot prices are editable")
-        typeInto(boxes[12], "100")
+        typeInto(boxes[13], "100")
         eq(SL.settings.prices.INVTYPE_HEAD, nil, "a default price is not stored")
         SL.MasterWindow:Show()
         local entry = D.Loot:Add(12640)
@@ -505,9 +505,18 @@ end)
 test("raid tracking: start awards attendance, boss kills award EP once, end stops it", function()
     local before = (D.epgp:Get("Thorn Wick"))
     eq((T.Raid:Start()), false, "a member cannot start a raid")
+    -- "Late Comer" is in the guild but not in the raid group: standby at half rate.
+    local late = (D.epgp:Get("Late Comer"))
+    assert(D.Config:Set("standbyPercent", 50))
+    eq((T.Raid:ToggleStandby("Late Comer")), false, "a member cannot change standby")
+    eq((D.Raid:ToggleStandby("Nobody Here")), false, "unknown names are refused")
+    assert(D.Raid:ToggleStandby("late"))
+    assert(D.Raid:ToggleStandby("Thorn Wick"))
+    eq(#D.Raid:Standby(), 2)
     assert(D.Raid:Start())
     eq((D.Raid:Start()), false, "a raid cannot be started twice")
     H.advance(5)
+    eq((D.epgp:Get("Late Comer")), late + D.settings.epAttendance / 2, "standby gets its share at the start")
     eq((D.epgp:Get("Thorn Wick")), before + D.settings.epAttendance, "attendance EP at the start")
     dray.fire("ENCOUNTER_END", 1, "Test Boss", 1, 40, 0)
     eq((D.epgp:Get("Thorn Wick")), before + D.settings.epAttendance, "a wipe awards nothing")
@@ -519,7 +528,10 @@ test("raid tracking: start awards attendance, boss kills award EP once, end stop
     eq((D.epgp:Get("Thorn Wick")), expected, "one award per kill, from the tracker only")
     eq((T.epgp:Get("Thorn Wick")), expected, "the award reaches the raid")
     eq(D.Raid:Active().kills, 1)
+    eq((D.epgp:Get("Late Comer")), late + (D.settings.epAttendance + D.settings.epBoss) / 2,
+        "standby gets its share of the kill; someone in the group is not paid twice")
     assert(D.Raid:End())
+    eq(#D.Raid:Standby(), 0, "ending the raid clears standby")
     -- With no raid tracked the Master Looter is asked instead; here they decline.
     dray.autoConfirm = false
     local asked = #dray.popups

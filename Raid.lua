@@ -30,6 +30,62 @@ function Raid:Active()
     return nil
 end
 
+----------------------------------------------------------------------
+-- Standby: guild members outside the raid group who still earn a share of raid EP.
+----------------------------------------------------------------------
+local function standbyStore()
+    SL.db.standby = SL.db.standby or {}
+    return SL.db.standby
+end
+
+-- Everyone on the list, sorted.
+function Raid:Standby()
+    local list = {}
+    for name in pairs(standbyStore()) do list[#list + 1] = name end
+    table.sort(list)
+    return list
+end
+
+-- Add someone, or take them off if they are already on. Returns ok, message.
+function Raid:ToggleStandby(raw)
+    if not SL.Guild:CanWrite() then return false, "Only officers can change the standby list." end
+    local typed = SL.CleanName(raw)
+    if not typed then return false, "Enter a character name." end
+    local store = standbyStore()
+    local name = SL.MatchName(typed, store) or SL.MatchName(typed, SL.Guild.ranks)
+        or SL.MatchName(typed, SL.db.members)
+    if not name then return false, "No guild member is called " .. typed .. "." end
+    if store[name] then
+        store[name] = nil
+        SL:Fire("RAID")
+        return true, name .. " is off standby."
+    end
+    store[name] = time()
+    SL:Fire("RAID")
+    return true, name .. " is on standby."
+end
+
+function Raid:ClearStandby()
+    if not SL.Guild:CanWrite() then return false, "Only officers can change the standby list." end
+    SL.db.standby = {}
+    SL:Fire("RAID")
+    return true, "Standby list cleared."
+end
+
+-- Pay the standby share of an award to everyone on the list who is not in the group.
+-- Returns how many were paid.
+local function payStandby(amount, reason)
+    local share = math.floor(amount * (SL.settings.standbyPercent or 0) / 100 + 0.5)
+    if share <= 0 then return 0 end
+    local names = {}
+    for _, name in ipairs(Raid:Standby()) do
+        if not SL.Group.members[name] then names[#names + 1] = name end
+    end
+    if #names == 0 then return 0 end
+    SL.epgp:AwardEP(names, share, reason .. " (standby)", SL.me)
+    return #names
+end
+
 -- What starting would do: attendance EP and how many people would get it.
 function Raid:StartPlan()
     return SL.settings.epAttendance or 0, #SL.Group:Names()
@@ -46,6 +102,7 @@ function Raid:Start()
     local bonus = SL.settings.epAttendance or 0
     if bonus > 0 then
         SL.epgp:AwardEP(names, bonus, "Raid start", SL.me)
+        payStandby(bonus, "Raid start")
         r.ep = r.ep + bonus
     end
     SL.Comms:Send("GROUP", nil, "RAID", "START")
@@ -63,6 +120,7 @@ function Raid:End(quiet)
     local summary = string.format("Raid ended: %d boss kill(s), %d EP awarded to each member present throughout.",
         r.kills, r.ep)
     if quiet then SL.Print(summary) else say(summary) end
+    SL.db.standby = {} -- standby is for one raid; nobody should keep earning by accident
     SL:Fire("RAID")
     return true
 end
@@ -79,11 +137,13 @@ function Raid:BossKilled(name)
     local names = SL.Group:Names()
     if amount <= 0 or #names == 0 then return false end
     SL.epgp:AwardEP(names, amount, "Boss kill: " .. name, SL.me)
+    local waiting = payStandby(amount, "Boss kill: " .. name)
     r.bosses[name] = time()
     r.kills = r.kills + 1
     r.ep = r.ep + amount
     r.lastBoss = name
-    say(string.format("%s defeated: %d EP to %d raid members.", name, amount, #names))
+    say(string.format("%s defeated: %d EP to %d raid members%s.", name, amount, #names,
+        waiting > 0 and string.format(" and %d on standby", waiting) or ""))
     SL:Fire("RAID")
     return true
 end
@@ -106,6 +166,7 @@ function Raid:OnLogin()
     local r = self:Active()
     if r and time() - (r.start or 0) > STALE then
         r.active, r.ended = false, time()
+        SL.db.standby = {}
         SL.Print("The raid you started earlier was closed automatically.")
     end
     SL:On("GROUP_ROSTER_UPDATE", function()

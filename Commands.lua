@@ -6,7 +6,7 @@ local SETTINGS = {
     closeEarly = "boolean", minQuality = "number", officerRank = "number", decayPercent = "number",
     decayGP = "boolean", announce = "boolean", strictEligibility = "boolean", bossPrompt = "boolean",
     testMode = "boolean", bisPhase = "phase", epAttendance = "number", epBoss = "number",
-    epWipe = "number", epStandby = "number", cpRaid = "number", cpMinBid = "number", cpIncrement = "number",
+    epWipe = "number", epStandby = "number", standbyPercent = "number", cpRaid = "number", cpMinBid = "number", cpIncrement = "number",
 }
 
 local HELP = {
@@ -14,6 +14,7 @@ local HELP = {
     "/sl ml - open the Master Looter window",
     "/sl add [item link or ID] - add an item to the loot queue",
     "/sl raid start | end - track a raid: boss kills award EP automatically",
+    "/sl standby [name | clear] - list the standby list, or add or remove someone",
     "/sl bis - open the BiS Manager   /sl bis find [item] - list BiS matches",
     "/sl ep <amount> <reason> - award EP to your group (officers)",
     "/sl cp <amount> <reason> - award Cosmetic Points to your group (officers)",
@@ -131,6 +132,15 @@ local function handle(msg)
                 r.kills, r.ep) or "No raid is being tracked. /sl raid start to begin.")
         end
         if not ok then SL.Print(err) end
+    elseif cmd == "standby" then
+        if rest == "" then
+            local list = SL.Raid:Standby()
+            return SL.Print(#list > 0 and ("Standby: " .. table.concat(list, ", "))
+                or "Nobody is on standby. /sl standby <name> adds or removes someone.")
+        end
+        local _, message
+        if rest == "clear" then _, message = SL.Raid:ClearStandby() else _, message = SL.Raid:ToggleStandby(rest) end
+        SL.Print(message)
     elseif cmd == "bis" then
         local query = rest:match("^find%s+(.+)$")
         if query then

@@ -238,7 +238,24 @@ local function buildRaid(p)
 
     -- Raid tracking
     local t = section("Raid tracking", "", 0)
-    t:SetHeight(76)
+    t:SetHeight(118)
+    W.Label(t, "Standby", 14, -84, 60, "muted")
+    local standby = W.Edit(t, 170, 74, -77, false, "Guild member's name")
+    local function toggleStandby()
+        local ok, message = SL.Raid:ToggleStandby(standby:GetText())
+        if ok then standby:SetText("") end
+        say(message)
+    end
+    standby:SetScript("OnEnterPressed", function(self)
+        toggleStandby()
+        self:ClearFocus()
+    end)
+    W.Button(t, "Add or remove", 120, 252, -77, toggleStandby)
+    W.Button(t, "Clear", 60, 378, -77, function()
+        local _, message = SL.Raid:ClearStandby()
+        say(message)
+    end, "ghost")
+    p.standbyText = W.Label(t, "", 452, -84, PW - 466, "muted")
     p.raidText = t.detail
     p.raidText:SetWidth(690)
     p.raidButton = W.Button(t, "Start raid", 180, PW - 194, -24, function()
@@ -260,7 +277,7 @@ local function buildRaid(p)
     end, "primary")
     SL:Listen("RAID", function() if p.refresh and p:IsShown() then p.refresh() end end)
 
-    local a = section("Award to everyone in your group", "For anything the tracker does not cover: a wipe, standby, a bonus.", -88)
+    local a = section("Award to everyone in your group", "For anything the tracker does not cover: a wipe or a bonus. Standby is not included.", -130)
     W.Label(a, "EP", 14, -72, 24, "muted")
     local ep = W.Edit(a, 70, 38, -65, true)
     W.Label(a, "CP", 124, -72, 24, "muted")
@@ -280,7 +297,7 @@ local function buildRaid(p)
     end, "primary")
 
     local b = section("Adjust one character", "Use negative numbers to subtract. Every adjustment is recorded with its reason.",
-        -208)
+        -250)
     W.Label(b, "Name", 14, -72, 40, "muted")
     local name = W.Edit(b, 150, 52, -65)
     W.Label(b, "EP", 214, -72, 24, "muted")
@@ -304,7 +321,7 @@ local function buildRaid(p)
         say(ok and ("Adjusted " .. who .. (known and "." or " (new member record created).")) or err)
     end)
 
-    local d = section("Decay", "", -328)
+    local d = section("Decay", "", -370)
     d:SetHeight(76)
     p.decayText = d.detail
     p.decayText:SetWidth(600)
@@ -320,6 +337,15 @@ local function buildRaid(p)
 
 
     p.refresh = function()
+        local waiting = SL.Raid:Standby()
+        if #waiting == 0 then
+            p.standbyText:SetText(string.format("Nobody on standby. They earn %d%% of raid-start and boss-kill EP.",
+                SL.settings.standbyPercent or 0))
+            W.Colour(p.standbyText, C.muted)
+        else
+            p.standbyText:SetText(#waiting .. " on standby: " .. table.concat(waiting, ", "))
+            W.Colour(p.standbyText, C.text)
+        end
         local raid = SL.Raid:Active()
         if raid then
             p.raidText:SetText(string.format("Tracking since %s%s%d boss kill(s)%s%d EP awarded. Each kill awards %d EP.",
@@ -359,6 +385,7 @@ local RULES = {
     { "Raid start EP", "epAttendance", "to the group at raid start", 0, 1000000, true },
     { "Boss kill EP", "epBoss", "to the group per boss", 0, 1000000, true },
     { "Loot quality queued", "minQuality", "3 = rare, 4 = epic", 0, 5, true },
+    { "Standby share", "standbyPercent", "percent of raid EP", 0, 100 },
 }
 
 local OPTIONS = {
