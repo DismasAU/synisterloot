@@ -27,33 +27,22 @@ function Panel:Build(parent)
     local rows = {}
     local selected
 
-    W.Label(f, "Paste an OXM.gg BiS Manager export (starts with OXM:)", 0, 0, 500)
-    local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -18)
-    scroll:SetSize(680, 70)
-    local box = CreateFrame("Frame", nil, f, "BackdropTemplate")
-    box:SetPoint("TOPLEFT", scroll, "TOPLEFT", -4, 4)
-    box:SetPoint("BOTTOMRIGHT", scroll, "BOTTOMRIGHT", 4, -4)
-    W.Backdrop(box, 0, 0, 0, 0.4)
-    local input = CreateFrame("EditBox", nil, scroll)
-    input:SetMultiLine(true)
-    input:SetAutoFocus(false)
-    input:SetFontObject(ChatFontNormal or GameFontHighlightSmall)
-    input:SetWidth(670)
-    input:SetHeight(70)
+    W.Heading(f, "Import from OXM.gg", 0, 0, 400)
+    W.Caption(f, "Paste an exported BiS list from the OXM BiS Manager (it starts with OXM:).", 0, -18, 700)
+    local input = W.TextArea(f, 708, 62, 0, -36)
     input:SetMaxLetters(131072)
-    input:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
-    scroll:SetScrollChild(input)
 
-    local scopeLabel = W.Label(f, "", 250, -103, 430)
-    local summary = W.Label(f, "Paste a string, then Preview.", 0, -128, 700)
-    summary:SetHeight(28)
+    local scopeLabel = W.Caption(f, "", 262, -111, 440)
+    local summary = W.Label(f, "Paste a string, then Preview.", 248, -140, 460)
+    summary:SetHeight(26)
+    local scopeBtns = {}
     local saveBtn
 
     local function owner() return scope == "personal" and SL.me or nil end
     local function showScope()
-        scopeLabel:SetText(scope == "guild" and "Saving as: Guild reference list"
-            or ("Saving as: Personal list for " .. tostring(SL.me)))
+        scopeLabel:SetText(scope == "guild" and "Saving as a guild reference list"
+            or ("Saving as a personal list for " .. tostring(SL.me)))
+        for key, b in pairs(scopeBtns) do b:SetSelected(key == scope) end
     end
     local function invalidate(text)
         preview, replaceArmed = nil, false
@@ -64,16 +53,16 @@ function Panel:Build(parent)
         summary:SetText(text or "Paste a string, then Preview.")
     end
     input:SetScript("OnTextChanged", function(self)
-        self:SetHeight(math.max(70, math.ceil(#self:GetText() / 90) * 14))
+        self:SetHeight(math.max(50, math.ceil(#self:GetText() / 90) * 14))
         invalidate()
     end)
 
-    W.Button(f, "Guild reference", 120, 0, -98, function()
+    scopeBtns.guild = W.Tab(f, "Guild reference", 124, 0, -104, function()
         scope = "guild"
         showScope()
         invalidate()
     end)
-    W.Button(f, "Personal list", 120, 124, -98, function()
+    scopeBtns.personal = W.Tab(f, "Personal list", 124, 128, -104, function()
         scope = "personal"
         showScope()
         invalidate()
@@ -82,10 +71,10 @@ function Panel:Build(parent)
     local function refresh()
         rows = SL.bis and SL.bis:List() or {}
         f.list:SetData(rows)
-        f.count:SetText("Saved lists - " .. #rows)
+        f.count:SetText("Saved lists  |cff999999" .. #rows .. "|r")
     end
 
-    W.Button(f, "Preview", 100, 0, -160, function()
+    W.Button(f, "Preview", 118, 0, -140, function()
         invalidate()
         if not SL.bis then return summary:SetText("BiS database unavailable.") end
         local p, err = SL.bis:Preview(input:GetText(), scope, owner())
@@ -103,7 +92,7 @@ function Panel:Build(parent)
             saveBtn:Enable()
         end
     end)
-    saveBtn = W.Button(f, "Save list", 130, 104, -160, function()
+    saveBtn = W.Button(f, "Save list", 118, 124, -140, function()
         if not preview or not SL.bis then return end
         local latest = SL.bis:Preview(input:GetText(), scope, owner())
         if not latest or latest.listKey ~= preview.listKey or latest.source ~= preview.source then
@@ -119,13 +108,16 @@ function Panel:Build(parent)
         if not result then return summary:SetText(safe(status)) end
         invalidate("Saved: " .. safe(result.wowClass) .. " - " .. safe(result.spec) .. " (" .. status .. ").")
         refresh()
-    end)
+    end, "primary")
     saveBtn:Disable()
 
-    f.count = W.Label(f, "Saved lists", 0, -196, 300, "GameFontNormal")
-    f.list = W.List(f, 680, 168, 18, 0, -214,
+    local COLS = { { 130 }, { 160 }, { 80 }, { 80 }, { 252 } }
+    W.Divider(f, 0, -176, 708)
+    f.count = W.Heading(f, "Saved lists", 0, -188, 300)
+    W.ColumnHead(f, COLS, { "Class", "Spec", "Phase", "Items", "Type" }, 0, -208, 708)
+    f.list = W.List(f, 708, 154, 22, 0, -230,
         function(row)
-            W.Columns(row, { { 120 }, { 150 }, { 70 }, { 70 }, { 260 } })
+            W.Columns(row, COLS)
             row:SetScript("OnClick", function(self)
                 selected = self.item.listKey
                 refresh()
@@ -137,7 +129,7 @@ function Panel:Build(parent)
             c[2]:SetText(safe(d.spec))
             c[3]:SetText("Phase " .. d.phase)
             c[4]:SetText(#d.entries .. " items")
-            c[5]:SetText(d.scope == "guild" and "Guild reference" or ("Personal: " .. safe(d.owner)))
+            c[5]:SetText(d.scope == "guild" and "|cff59d97aGuild reference|r" or ("Personal: " .. safe(d.owner)))
             if d.listKey == selected then row.selected:Show() else row.selected:Hide() end
         end)
 
@@ -146,7 +138,7 @@ function Panel:Build(parent)
             if d.listKey == selected then return d end
         end
     end
-    W.Button(f, "Show export", 110, 0, -390, function()
+    W.Button(f, "Show export", 118, 0, -392, function()
         local d = selectedList()
         if not d then return summary:SetText("Select a saved list first.") end
         input:SetText(d.source)
@@ -155,7 +147,7 @@ function Panel:Build(parent)
         summary:SetText("Original export loaded above - copy it with Ctrl+C.")
     end)
     local removeBtn, removeKey
-    removeBtn = W.Button(f, "Remove", 110, 114, -390, function()
+    removeBtn = W.Button(f, "Remove", 118, 124, -392, function()
         local d = selectedList()
         if not d then return summary:SetText("Select a saved list first.") end
         if d.scope == "guild" and not SL.Guild:CanWrite() then
@@ -172,7 +164,7 @@ function Panel:Build(parent)
         refresh()
         summary:SetText("List removed from this computer.")
     end)
-    W.Button(f, "Share guild lists", 140, 228, -390, function()
+    W.Button(f, "Share guild lists", 150, 558, -392, function()
         local sent, why = Panel:Share()
         summary:SetText(sent and ("Sending " .. sent .. " guild reference list(s) to online guild members.") or why)
     end)

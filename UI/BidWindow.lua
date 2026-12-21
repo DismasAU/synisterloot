@@ -26,68 +26,70 @@ local function bisDisplay(text)
 end
 
 local function build()
-    local f = W.Window("SynisterLootBidWindow", "Synister Loot", 380, 366, false,
+    local f = W.Window("SynisterLootBidWindow", "Synister Loot", 400, 446, false,
         { "LEFT", "LEFT", 40, 60 }, "DIALOG")
     frame = f
 
-    f.status = W.Label(f, "", 230, -14, 120)
-    f.status:SetJustifyH("RIGHT")
+    f.status = W.Pill(f, "TOPRIGHT", "TOPRIGHT", -42, -12)
 
     local icon = CreateFrame("Button", nil, f)
-    icon:SetSize(40, 40)
-    icon:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -38)
+    icon:SetSize(44, 44)
+    icon:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -56)
     icon.tex = icon:CreateTexture(nil, "ARTWORK")
     icon.tex:SetAllPoints(icon)
+    icon.tex:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     icon:SetScript("OnEnter", function(self) if SL.Session.cur then W.ItemTooltip(self, SL.Session.cur.itemID) end end)
     icon:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
     f.icon = icon
 
-    f.item = W.Label(f, "", 62, -40, 300, "GameFontNormal")
-    f.cost = W.Label(f, "", 62, -60, 300)
-    f.bis = W.Label(f, "", 14, -86, 352)
-    f.bis:SetHeight(38)
+    f.item = W.Label(f, "", 72, -58, 312, "GameFontNormalLarge")
+    if f.item.SetWordWrap then f.item:SetWordWrap(false) end
+    f.cost = W.Caption(f, "", 72, -82, 312)
+    f.bis = W.Label(f, "", 16, -112, 368)
+    f.bis:SetHeight(30)
 
+    -- Your own standing, one tile per number.
     local heads = { "EP", "GP", "PR", "CP" }
     f.stats = {}
     for i, head in ipairs(heads) do
-        local x = 14 + (i - 1) * 90
-        local h = W.Label(f, head, x, -130, 80)
-        h:SetTextColor(W.GREY[1], W.GREY[2], W.GREY[3])
-        f.stats[head] = W.Label(f, "0", x, -144, 86, "GameFontHighlight")
+        local tile = W.Panel(f, 89, 46, 16 + (i - 1) * 93, -150)
+        W.Caption(tile, head, 10, -7, 70)
+        f.stats[head] = W.Label(tile, "0", 10, -23, 74, "GameFontHighlight")
     end
 
-    f.note = W.Label(f, "", 14, -170, 352)
+    f.note = W.Label(f, "", 16, -204, 368)
     f.note:SetTextColor(W.RED[1], W.RED[2], W.RED[3])
 
+    W.Heading(f, "Your response", 16, -224, 200)
     f.options = {}
     local function option(key, y)
-        local c = W.Check(f, "", 12, y, function()
+        local c = W.Check(f, "", 18, y, function()
             choice = key
             Bid:Refresh()
-        end)
+        end, true)
         f.options[key] = c
         return c
     end
-    option("MS", -188)
-    option("OS", -212)
-    option("COS", -236)
-    option("PASS", -260)
-    f.amount = W.Edit(f, 60, 250, -237, true)
-    f.amountLabel = W.Label(f, "CP", 320, -241, 40)
+    option("MS", -248)
+    option("OS", -274)
+    option("COS", -300)
+    option("PASS", -326)
+    f.amount = W.Edit(f, 56, 290, -297, true)
+    f.amountLabel = W.Caption(f, "CP", 358, -301, 30)
 
-    f.submit = W.Button(f, "Submit response", 180, 100, -292, function()
+    f.submit = W.Button(f, "Submit response", 368, 16, -358, function()
         if not choice then return end
         local ok, why = SL.Session:Submit(choice, tonumber(f.amount:GetText()) or 0)
         if not ok then
             f.result:SetText(why or "")
             f.result:SetTextColor(W.RED[1], W.RED[2], W.RED[3])
         end
-    end)
-    f.result = W.Label(f, "", 14, -322, 352)
+    end, "primary")
+    f.submit:SetHeight(28)
+    f.result = W.Label(f, "", 16, -396, 368)
     f.result:SetJustifyH("CENTER")
-    f.foot = W.Label(f, "Your bid is private and visible only to the Master Looter.", 14, -344, 352)
+    f.foot = W.Caption(f, "Your bid is private - only the Master Looter can see it.", 16, -422, 368)
     f.foot:SetJustifyH("CENTER")
-    f.foot:SetTextColor(W.GREY[1], W.GREY[2], W.GREY[3])
 
     local elapsed, slow = 0, 0
     f:SetScript("OnUpdate", function(_, dt)
@@ -110,13 +112,15 @@ function Bid:Tick()
     if not frame or not cur then return end
     if cur.state == "open" then
         local left = math.max(0, math.ceil(cur.endsAt - GetTime()))
-        frame.status:SetText("Bidding open  " .. left .. "s")
-        frame.status:SetTextColor(W.GREEN[1], W.GREEN[2], W.GREEN[3])
+        frame.status:Set("Bidding open  " .. left .. "s", left <= 5 and "red" or "green")
     elseif cur.state == "closed" then
-        frame.status:SetText("Bidding closed")
-        frame.status:SetTextColor(W.GOLD[1], W.GOLD[2], W.GOLD[3])
+        frame.status:Set("Bidding closed", "gold")
+    elseif cur.state == "awarded" then
+        frame.status:Set("Awarded", "gold")
+    elseif cur.state == "cancelled" then
+        frame.status:Set("No award", "grey")
     else
-        frame.status:SetText("")
+        frame.status:Set(nil)
     end
 end
 
@@ -138,7 +142,7 @@ function Bid:Refresh()
     if cur.cosmeticOnly then
         f.cost:SetText("Cosmetic item - Cosmetic Points only")
     else
-        f.cost:SetText(cur.msCost .. " GP Main Spec  /  " .. cur.osCost .. " GP Off Spec")
+        f.cost:SetText(cur.msCost .. " GP Main Spec   |cff666666/|r   " .. cur.osCost .. " GP Off Spec")
     end
 
     local bis = bisDisplay(cur.bis)
@@ -159,11 +163,11 @@ function Bid:Refresh()
         if not enabled and choice == key then choice = nil end
         c:SetChecked(choice == key)
     end
-    setup("MS", string.format("Main Spec - %d GP  (PR after: %s)", cur.msCost,
+    setup("MS", string.format("Main Spec   |cff999999%d GP, PR after %s|r", cur.msCost,
         SL.FormatPR(SL.epgp:PRAfter(SL.me, cur.msCost))), canGear)
-    setup("OS", string.format("Off Spec - %d GP  (PR after: %s)", cur.osCost,
+    setup("OS", string.format("Off Spec   |cff999999%d GP, PR after %s|r", cur.osCost,
         SL.FormatPR(SL.epgp:PRAfter(SL.me, cur.osCost))), canGear)
-    setup("COS", "Cosmetic - bid Cosmetic Points:", cp >= (SL.settings.cpMinBid or 10))
+    setup("COS", "Cosmetic   |cff999999bid Cosmetic Points|r", cp >= (SL.settings.cpMinBid or 10))
     setup("PASS", "Pass", true)
 
     if open and choice then f.submit:Enable() else f.submit:Disable() end

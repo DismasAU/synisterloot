@@ -8,27 +8,28 @@ local selectedEntry   -- queue entry shown on the right
 local selectedBidder  -- row the Master Looter clicked (override)
 
 local STATUS = { queued = "Queued", bidding = "Bidding", awarded = "Awarded", skipped = "No award" }
-local BID_COLS = { { 140 }, { 70 }, { 80 }, { 70, "RIGHT" }, { 46, "RIGHT" }, { 40, "CENTER" } }
+local BID_COLS = { { 170 }, { 80 }, { 90 }, { 70, "RIGHT" }, { 46, "RIGHT" }, { 40, "CENTER" } }
 
 local function entryText(entry)
     return entry.link or SL.Items.Info(entry.itemID).display
 end
 
 local function build()
-    local f = W.Window("SynisterLootMasterWindow", "Synister Loot - Master Looter", 760, 470, true,
+    local f = W.Window("SynisterLootMasterWindow", "Synister Loot  |cff888888Master Looter|r", 800, 540, true,
         { "CENTER", "CENTER", 200, 0 })
     f.slGroup = "panel"
     frame = f
 
     ------------------------------------------------------------------ queue
-    W.Label(f, "Loot queue", 14, -38, 200, "GameFontNormal")
-    f.queue = W.List(f, 226, 330, 32, 12, -58,
+    W.Heading(f, "Loot queue", 16, -56, 200)
+    W.Panel(f, 240, 380, 16, -78)
+    f.queue = W.List(f, 236, 376, 36, 18, -80,
         function(row)
-            W.Columns(row, { { 222 } })
+            W.Columns(row, { { 226 } })
             row.cells[1]:ClearAllPoints()
-            row.cells[1]:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -3)
+            row.cells[1]:SetPoint("TOPLEFT", row, "TOPLEFT", 8, -5)
             row.sub = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-            row.sub:SetPoint("TOPLEFT", row, "TOPLEFT", 4, -17)
+            row.sub:SetPoint("TOPLEFT", row, "TOPLEFT", 8, -20)
             row:SetScript("OnClick", function(self)
                 selectedEntry = self.item
                 selectedBidder = nil
@@ -44,7 +45,7 @@ local function build()
             row.sub:SetText(sub)
             if entry == selectedEntry then row.selected:Show() else row.selected:Hide() end
         end)
-    W.Button(f, "Clear finished", 110, 12, -396, function()
+    W.Button(f, "Clear finished", 118, 16, -470, function()
         for i = #SL.Loot.queue, 1, -1 do
             local status = SL.Loot.queue[i].status
             if status == "awarded" or status == "skipped" then table.remove(SL.Loot.queue, i) end
@@ -52,38 +53,35 @@ local function build()
         selectedEntry = nil
         Master:Refresh()
     end)
-    W.Button(f, "Remove", 80, 128, -396, function()
+    W.Button(f, "Remove", 118, 138, -470, function()
         if selectedEntry and selectedEntry.status ~= "bidding" then
             SL.Loot:Remove(selectedEntry)
             selectedEntry = nil
             Master:Refresh()
         end
     end)
-    local hint = W.Label(f, "Add an item by hand:  /sl add [item link]", 14, -428, 250)
-    hint:SetTextColor(W.GREY[1], W.GREY[2], W.GREY[3])
+    W.Caption(f, "Add an item by hand:  /sl add [item link]", 16, -508, 244)
+    W.Divider(f, 272, -W.HEADER, 540 - W.HEADER - 1, true)
 
     ------------------------------------------------------------------ item
-    local x = 280
-    f.item = W.Label(f, "Select an item from the queue.", x, -38, 460, "GameFontNormal")
-    W.Label(f, "GP cost", x, -64, 60)
-    f.cost = W.Edit(f, 60, x + 54, -60, true)
-    f.cosmetic = W.Check(f, "Cosmetic bids only", x + 140, -58)
-    f.start = W.Button(f, "Start bidding", 130, x + 330, -59, function()
+    local x = 288
+    f.item = W.Label(f, "Select an item from the queue.", x, -56, 370, "GameFontNormalLarge")
+    if f.item.SetWordWrap then f.item:SetWordWrap(false) end
+    f.state = W.Pill(f, "TOPRIGHT", "TOPRIGHT", -16, -54)
+    W.Caption(f, "GP cost", x, -91, 60)
+    f.cost = W.Edit(f, 56, x + 54, -86, true)
+    f.cosmetic = W.Check(f, "Cosmetic bids only", x + 136, -89)
+    f.start = W.Button(f, "Start bidding", 140, x + 356, -85, function()
         if not selectedEntry then return end
         local ok, why = SL.Session:Start(selectedEntry, tonumber(f.cost:GetText()) or 0, f.cosmetic:GetChecked())
         if not ok then f.message:SetText(why or "") else f.message:SetText("") end
-    end)
-    f.summary = W.Label(f, "", x, -92, 460)
-    f.bisLine = W.Label(f, "", x, -108, 460)
+    end, "primary")
+    f.summary = W.Caption(f, "", x, -122, 496)
+    f.bisLine = W.Label(f, "", x, -138, 496)
 
     ------------------------------------------------------------------ bids
-    local head = CreateFrame("Frame", nil, f)
-    head:SetSize(446, 16)
-    head:SetPoint("TOPLEFT", f, "TOPLEFT", x, -128)
-    W.Columns(head, BID_COLS, "GameFontDisableSmall")
-    for i, text in ipairs({ "Player", "Class", "Bid", "PR / CP", "Roll", "BiS" }) do head.cells[i]:SetText(text) end
-
-    f.bids = W.List(f, 446, 190, 18, x, -146,
+    W.ColumnHead(f, BID_COLS, { "Player", "Class", "Bid", "PR / CP", "Roll", "BiS" }, x, -158, 496)
+    f.bids = W.List(f, 496, 198, 22, x, -180,
         function(row)
             W.Columns(row, BID_COLS)
             row:SetScript("OnClick", function(self)
@@ -106,24 +104,25 @@ local function build()
                 c[4]:SetText(SL.FormatPR(bid.pr))
             end
             c[5]:SetText(bid.type == "PASS" and "" or tostring(bid.roll))
-            c[6]:SetText(bid.type == "PASS" and "" or (bid.bis and "|cff66e673Yes|r" or "No"))
-            local dim = bid.type == "PASS" and 0.5 or 1
+            c[6]:SetText(bid.type == "PASS" and "" or (bid.bis and "|cff59d97aBiS|r" or "|cff777777-|r"))
+            local dim = bid.type == "PASS" and 0.5 or 0.92
             for i = 2, 6 do c[i]:SetTextColor(dim, dim, dim) end
             if bid.name == selectedBidder then row.selected:Show() else row.selected:Hide() end
         end)
+    W.Divider(f, x, -382, 496)
 
-    f.recommend = W.Label(f, "", x, -344, 460, "GameFontHighlight")
-    W.Label(f, "Override reason", x, -368, 100)
-    f.reason = W.Edit(f, 340, x + 100, -364)
+    f.recommend = W.Label(f, "", x, -392, 496, "GameFontHighlight")
+    W.Caption(f, "Override reason", x, -421, 100)
+    f.reason = W.Edit(f, 392, x + 100, -416)
 
-    f.close = W.Button(f, "Close bidding", 105, x, -396, function() SL.Session:Close() end)
-    f.reopen = W.Button(f, "Reopen", 70, x + 109, -396, function() SL.Session:Reopen() end)
-    f.cancel = W.Button(f, "Cancel", 70, x + 183, -396, function() SL.Session:Cancel() end)
-    f.noAward = W.Button(f, "No award", 80, x + 257, -396, function()
+    f.close = W.Button(f, "Close bidding", 118, x, -448, function() SL.Session:Close() end)
+    f.reopen = W.Button(f, "Reopen", 118, x + 126, -448, function() SL.Session:Reopen() end)
+    f.cancel = W.Button(f, "Cancel", 118, x + 252, -448, function() SL.Session:Cancel() end)
+    f.noAward = W.Button(f, "No award", 118, x + 378, -448, function()
         SL.Session:NoAward(f.reason:GetText())
         f.reason:SetText("")
     end)
-    f.award = W.Button(f, "Award", 300, x, -424, function()
+    f.award = W.Button(f, "Award", 496, x, -480, function()
         local target = selectedBidder
         if not target then
             local best = SL.Session:Recommended()
@@ -132,8 +131,9 @@ local function build()
         if not target then return end
         local ok, why = SL.Session:Award(target, f.reason:GetText())
         if not ok then f.message:SetText(why or "") else f.message:SetText("") end
-    end)
-    f.message = W.Label(f, "", x + 306, -422, 150)
+    end, "primary")
+    f.award:SetHeight(28)
+    f.message = W.Label(f, "", x, -516, 496)
     f.message:SetTextColor(W.RED[1], W.RED[2], W.RED[3])
 
     local elapsed = 0
@@ -154,19 +154,19 @@ function Master:Tick()
     local ml = SL.Session.ml
     if not ml then
         frame.summary:SetText("")
+        frame.state:Set(nil)
         return
     end
     local bids, passes, waiting, silent = SL.Session:Counts()
-    local state
     if ml.state == "open" then
-        state = "|cff66e673Open " .. math.max(0, math.ceil(ml.endsAt - GetTime())) .. "s|r"
+        frame.state:Set("Bidding open  " .. math.max(0, math.ceil(ml.endsAt - GetTime())) .. "s", "green")
     elseif ml.state == "awarding" then
-        state = "|cffe0be78Awarding...|r"
+        frame.state:Set("Awarding...", "gold")
     else
-        state = "|cffe0be78Closed|r"
+        frame.state:Set("Bidding closed", "gold")
     end
-    local text = string.format("%s   %d bids  /  %d passes  /  %d awaiting response", state, bids, passes, waiting)
-    if silent > 0 then text = text .. string.format("  /  %d without the addon", silent) end
+    local text = string.format("%d bids   /   %d passes   /   %d awaiting response", bids, passes, waiting)
+    if silent > 0 then text = text .. string.format("   /   %d without the addon", silent) end
     frame.summary:SetText(text)
 end
 
