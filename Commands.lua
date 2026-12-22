@@ -272,7 +272,8 @@ end
 
 SLASH_SYNISTERLOOT1 = "/sl"
 SLASH_SYNISTERLOOT2 = "/synisterloot"
-SlashCmdList = SlashCmdList or {}
+-- Never assign SlashCmdList itself: replacing the game's table taints every slash
+-- command typed in chat. Adding our own entry to it is safe.
 SlashCmdList["SYNISTERLOOT"] = function(msg)
     if not SL.ready then return SL.Print("Still loading.") end
     handle(msg)

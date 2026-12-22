@@ -799,4 +799,14 @@ test("guild data is only accepted from the guild channel", function()
     eq(T.epgp:Count(), before + 1, "the same record on the guild channel is accepted")
 end)
 
+test("the addon does not replace game globals it only adds to", function()
+    for _, path in ipairs({ "Commands.lua", "Core.lua", "UI/Widgets.lua" }) do
+        local src = read(path)
+        assert(not src:find("\nSlashCmdList%s*="), path .. " assigns SlashCmdList")
+        assert(not src:find("\nStaticPopupDialogs%s*="), path .. " assigns StaticPopupDialogs")
+        assert(not src:find("\nUISpecialFrames%s*="), path .. " assigns UISpecialFrames")
+    end
+    assert(dray.env.SlashCmdList.SYNISTERLOOT, "the /sl command is still registered")
+end)
+
 print(string.format("\n%d tests passed.", passed))
