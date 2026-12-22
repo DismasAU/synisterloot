@@ -16,11 +16,13 @@ local function readClub(ranks)
     local okId, clubId = pcall(C_Club.GetGuildClubId)
     if not okId or not plain(clubId) then return 0 end
     local okList, ids = pcall(C_Club.GetClubMembers, clubId)
-    if not okList or type(ids) ~= "table" then return 0 end
+    -- The game can hand back a hidden ("secret") list, which still reports itself as a
+    -- table but cannot be looped over.
+    if not okList or SL.IsSecret(ids) or type(ids) ~= "table" then return 0 end
     local count = 0
     for _, memberId in ipairs(ids) do
         local ok, info = pcall(C_Club.GetMemberInfo, clubId, memberId)
-        if ok and type(info) == "table" then
+        if ok and not SL.IsSecret(memberId, info) and type(info) == "table" then
             local name, order = plain(info.name), plain(info.guildRankOrder)
             if type(name) == "string" and name ~= "" and type(order) == "number" then
                 ranks[SL.StripRealm(name)] = order - 1
@@ -50,13 +52,20 @@ end
 function Guild:Refresh()
     local ranks = {}
     local source = "none"
-    if IsInGuild and IsInGuild() then
-        if readClub(ranks) > 0 then
+    local inGuild = IsInGuild and IsInGuild()
+    if inGuild then
+        local okClub, club = pcall(readClub, ranks)
+        if okClub and club > 0 then
             source = "club"
-        elseif readRoster(ranks) > 0 then
-            source = "roster"
+        else
+            ranks = {}
+            local okRoster, roster = pcall(readRoster, ranks)
+            if okRoster and roster > 0 then source = "roster" end
         end
     end
+    -- While the game hides the roster (it does during some fights), keep the ranks we
+    -- last read instead of forgetting who the officers are.
+    if inGuild and source == "none" and next(self.ranks) then return end
     self.ranks, self.source = ranks, source
     SL:Fire("GUILD")
 end

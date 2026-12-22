@@ -148,12 +148,13 @@ function Items.AllowedClasses(itemID)
     if allowedCache[itemID] ~= nil then return allowedCache[itemID] or nil end
     if not (C_TooltipInfo and C_TooltipInfo.GetItemByID) or not ITEM_CLASSES_ALLOWED then return nil end
     local ok, data = pcall(C_TooltipInfo.GetItemByID, itemID)
-    if not ok or type(data) ~= "table" or SL.IsSecret(data) or type(data.lines) ~= "table" then return nil end
+    if not ok or SL.IsSecret(data) or type(data) ~= "table" then return nil end
+    if SL.IsSecret(data.lines) or type(data.lines) ~= "table" then return nil end
     if #data.lines < 2 then return nil end -- tooltip not loaded yet; try again next time
     local pattern = "^" .. ITEM_CLASSES_ALLOWED:gsub("[%^%$%(%)%.%[%]%*%+%-%?]", "%%%0"):gsub("%%s", "(.+)") .. "$"
     local result = false
     for _, line in ipairs(data.lines) do
-        local text = line.leftText
+        local text = not SL.IsSecret(line) and type(line) == "table" and line.leftText or nil
         if type(text) == "string" and not SL.IsSecret(text) then
             local list = text:match(pattern)
             if list then

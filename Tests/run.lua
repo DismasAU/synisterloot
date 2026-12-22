@@ -809,4 +809,34 @@ test("the addon does not replace game globals it only adds to", function()
     assert(dray.env.SlashCmdList.SYNISTERLOOT, "the /sl command is still registered")
 end)
 
+test("a hidden guild roster does not error or forget the officers", function()
+    local env = dray.env
+    local SECRET = setmetatable({}, { __index = function() error("indexed a secret") end })
+    local saved = { env.issecretvalue, env.C_Club, env.GetNumGuildMembers, env.GetGuildInfo, env.ipairs }
+    local errors = #H.errors
+    env.issecretvalue = function(v) return v == SECRET end
+    -- The real client refuses to loop over a hidden table, and hides your own rank too.
+    env.ipairs = function(t)
+        if t == SECRET then error("bad argument #1 to 'ipairs' (table expected, got secret)") end
+        return ipairs(t)
+    end
+    env.GetGuildInfo = function() return "Synister", "Rank", SECRET end
+    env.C_Club = {
+        GetGuildClubId = function() return 1 end,
+        GetClubMembers = function() return SECRET end,
+        GetMemberInfo = function() return SECRET end,
+    }
+    env.GetNumGuildMembers = function() return SECRET end
+    assert(D.Guild:CanWrite(), "officer before")
+    D.Guild:Refresh()
+    dray.fire("GUILD_ROSTER_UPDATE")
+    eq(#H.errors, errors, "no errors reported")
+    assert(D.Guild:CanWrite(), "still an officer while the roster is hidden")
+    assert(D.Guild:IsOfficer("Dray Ven"))
+    eq(D.Guild:IsOfficer("Thorn Wick"), false, "members stay members")
+    env.issecretvalue, env.C_Club, env.GetNumGuildMembers, env.GetGuildInfo, env.ipairs =
+        saved[1], saved[2], saved[3], saved[4], saved[5]
+    D.Guild:Refresh()
+end)
+
 print(string.format("\n%d tests passed.", passed))
