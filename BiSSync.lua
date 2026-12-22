@@ -376,8 +376,8 @@ function Sync:Import(kind, a, b)
 end
 
 function Sync:OnInit()
-    SL.Comms:Register("BIS", onBis)
-    SL.Comms:Register("BISDEL", onDel)
-    SL.Comms:Register("BISM", onManifest)
-    SL.Comms:Register("BISWANT", onWant)
+    SL.Comms:Register("BIS", onBis, true)
+    SL.Comms:Register("BISDEL", onDel, true)
+    SL.Comms:Register("BISM", onManifest, true)
+    SL.Comms:Register("BISWANT", onWant, true)
 end

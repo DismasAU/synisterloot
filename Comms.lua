@@ -21,13 +21,25 @@ local partials = {}
 
 C.stats = { sent = 0, received = 0, dropped = 0, retried = 0 }
 
-function C:Register(command, fn) handlers[command] = fn end
+-- Commands that carry guild data. Only the guild channel can deliver them, so nobody
+-- outside the guild can reach them by whisper or through a shared raid.
+local GUILD_ONLY = {}
+
+function C:Register(command, fn, guildOnly)
+    handlers[command] = fn
+    GUILD_ONLY[command] = guildOnly and true or nil
+end
 
 local function dispatch(body, rawSender, channel)
     local fields = SL.Split(body, "~")
     local command = table.remove(fields, 1)
     local handler = handlers[command]
     if not handler then return end
+    if GUILD_ONLY[command] and channel ~= "GUILD" then
+        C.stats.dropped = C.stats.dropped + 1
+        SL.Debug("ignored", command, "from", rawSender, "on", channel)
+        return
+    end
     C.stats.received = C.stats.received + 1
     local ok, err = pcall(handler, fields, SL.Resolve(rawSender), rawSender, channel)
     if not ok then SL.ReportError(err) end

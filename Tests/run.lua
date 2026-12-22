@@ -785,4 +785,18 @@ test("the minimap button opens the windows and can be hidden", function()
     D.MinimapButton:Reset()
 end)
 
+test("guild data is only accepted from the guild channel", function()
+    thorn.online = false
+    assert(D.epgp:Adjust("Ala Tar", 7, 0, 0, "channel test", D.me))
+    thorn.online = true
+    local list = D.epgp.store.txs[D.epgp.author]
+    local wire = "STX~" .. D.EPGP.EncodeTx(list[#list])
+    local before = T.epgp:Count()
+    thorn.fire("CHAT_MSG_ADDON", "SynLoot", wire, "WHISPER", "Dray Ven-TestRealm")
+    thorn.fire("CHAT_MSG_ADDON", "SynLoot", wire, "RAID", "Dray Ven-TestRealm")
+    eq(T.epgp:Count(), before, "a record by whisper or raid is ignored")
+    thorn.fire("CHAT_MSG_ADDON", "SynLoot", wire, "GUILD", "Dray Ven-TestRealm")
+    eq(T.epgp:Count(), before + 1, "the same record on the guild channel is accepted")
+end)
+
 print(string.format("\n%d tests passed.", passed))

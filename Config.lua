@@ -307,5 +307,5 @@ function Config:Import(entry)
 end
 
 function Config:OnInit()
-    SL.Comms:Register("CFG", onCfg)
+    SL.Comms:Register("CFG", onCfg, true)
 end

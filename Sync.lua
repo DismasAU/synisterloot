@@ -200,9 +200,9 @@ function Sync:Attach()
 end
 
 function Sync:OnInit()
-    SL.Comms:Register("HELLO", onHello)
-    SL.Comms:Register("TX", onTx)
-    SL.Comms:Register("WIPE", onWipe)
+    SL.Comms:Register("HELLO", onHello, true)
+    SL.Comms:Register("TX", onTx, true)
+    SL.Comms:Register("WIPE", onWipe, true)
     SL:Listen("DB_CHANGED", function() Sync:Attach() end)
 end
 
