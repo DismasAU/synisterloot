@@ -6,6 +6,8 @@ A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Mas
 
 **Status: 1.1.0.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
+A full user manual for raiders and officers is in [Manual/SynisterLoot-User-Manual.pdf](Manual/SynisterLoot-User-Manual.pdf). Its source is `Manual/manual.html`; rebuild it with `python Manual/build.py` (needs PyMuPDF, and fontTools for a searchable PDF).
+
 ## Install
 
 1. Put this folder in `World of Warcraft/_forever_/Interface/AddOns/` and make sure it is named `SynisterLoot`.

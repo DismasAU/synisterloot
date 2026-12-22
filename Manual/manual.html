@@ -1,0 +1,378 @@
+<body>
+<div class="cover">
+<p class="covertitle">SYNISTER LOOT</p>
+<p class="covertag">Fair loot. Rewarded effort. Guild progression.</p>
+<p class="coversub">User Manual</p>
+<p class="covermeta">For raiders, Loot Masters, officers and the guild master<br/>Addon version 1.1.0 &#183; World of Warcraft: Forever</p>
+</div>
+
+<h1>Contents</h1>
+<p class="tochead">Part 1 &#8212; For every raider</p>
+<p class="toc">1. What Synister Loot does<br/>2. Installing and updating<br/>3. Opening the addon<br/>4. How points work<br/>5. Bidding on an item<br/>6. The main window<br/>7. Personal Best in Slot lists<br/>8. Whisper commands<br/>9. Exporting your data<br/>10. Commands for everyone<br/>11. Troubleshooting</p>
+<p class="tochead">Part 2 &#8212; For Loot Masters, officers and the guild master</p>
+<p class="toc">12. Roles and permissions<br/>13. Setting up the guild for the first time<br/>14. The Settings tab<br/>15. Running a raid night, step by step<br/>16. The Master Looter window<br/>17. Awarding, overriding and handing over items<br/>18. The Raid tab: awards, adjustments and decay<br/>19. Fixing mistakes<br/>20. Mains and alts<br/>21. Guild Best in Slot lists<br/>22. How guild sync works<br/>23. Backup, restore and wiping history<br/>24. Full command reference<br/>25. Before your first live raid<br/>26. Known limits</p>
+
+<h1 class="part">Part 1 &#8212; For every raider</h1>
+
+<h2>1. What Synister Loot does</h2>
+<p>Synister Loot runs the guild's EPGP loot system inside the game. You earn <b>Effort Points (EP)</b> by raiding, you are charged <b>Gear Points (GP)</b> when you win an item, and your <b>Priority (PR)</b> decides who gets an item when several people want it.</p>
+<p>When a boss dies the Master Looter puts each item up for bidding. A private window opens for every raider with the addon. You choose Main Spec, Off Spec, Cosmetic or Pass, and nobody but the Master Looter sees your choice. When bidding closes the addon ranks the bids and recommends a winner, the Master Looter awards the item, and everyone's standings update straight away.</p>
+<p>Everything is recorded. Every point you gain or lose is a line in the History tab, with who made the change and why.</p>
+
+<h2>2. Installing and updating</h2>
+<ol>
+<li>Download the latest <b>SynisterLoot-x.y.z.zip</b> from the releases page: github.com/DismasAU/synisterloot/releases</li>
+<li>Extract it into <span class="code">World of Warcraft\_forever_\Interface\AddOns\</span>. You should end up with a folder called <span class="code">AddOns\SynisterLoot</span>. When updating, replace the old folder.</li>
+<li>Fully exit and restart the game. A <span class="code">/reload</span> is not enough after installing, or after an update that adds files.</li>
+<li>On the character screen, open <b>AddOns</b> and make sure <b>Synister Loot</b> is ticked.</li>
+</ol>
+<p class="note"><b>Everyone in the raid needs the addon to bid.</b> Raiders without it still appear in the Master Looter's window, marked as having no addon, and cannot bid. Keep everyone on the same version: older versions ignore some newer guild messages.</p>
+
+<h2>3. Opening the addon</h2>
+<ul>
+<li><b>Minimap button:</b> the Synister crest on the edge of your minimap. Left-click opens the main window. Hover over it to see your own EP, GP, PR and CP. Drag it to move it around the minimap.</li>
+<li><b>Chat:</b> type <span class="code">/sl</span> (or <span class="code">/synisterloot</span>).</li>
+<li><b>The bidding window</b> opens by itself when the Master Looter starts bidding on an item. You do not need to open anything.</li>
+</ul>
+<p>Windows can be dragged by their title bar and remember where you put them. <span class="code">/sl resetwindows</span> puts them back, and <span class="code">/sl minimap</span> hides or shows the minimap button.</p>
+
+<h2>4. How points work</h2>
+<table>
+<tr><th width="22%">Points</th><th>What they are</th></tr>
+<tr><td><b>EP</b><br/>Effort Points</td><td>Earned for turning up and killing bosses: when the raid starts, for every boss kill, and for time on standby. Officers can also award bonus EP.</td></tr>
+<tr><td><b>GP</b><br/>Gear Points</td><td>Charged when you win an item. Everyone also has a <b>base GP</b> of 1,000 that is never charged or decayed; it stops a new raider's PR from being enormous.</td></tr>
+<tr><td><b>PR</b><br/>Priority</td><td><b>PR = EP &#247; GP</b>, where GP is base GP plus gear GP. The highest PR wins Main Spec and Off Spec bids.</td></tr>
+<tr><td><b>CP</b><br/>Cosmetic Points</td><td>A separate balance for mounts, pets and appearance items. It is spent by bidding and never affects PR or decays.</td></tr>
+</table>
+<p class="example"><b>Worked example.</b> You have 2,400 EP and have been charged 200 GP for gear. Your GP is 1,000 + 200 = 1,200, so your PR is 2,400 &#247; 1,200 = <b>2.000</b>. You win a 100 GP item on Main Spec: your GP becomes 1,300 and your PR drops to 2,400 &#247; 1,300 = <b>1.846</b>. Winning the same item on Off Spec would charge only 50 GP.</p>
+<p><b>Decay.</b> From time to time an officer applies decay, 10% by default. It reduces everyone's EP and gear GP by that percentage; base GP is never decayed. Decay stops old points counting forever and lets newer raiders catch up.</p>
+<p><b>Default item costs</b> (your guild may have changed these):</p>
+<table>
+<tr><th>Item slot</th><th width="20%">GP</th></tr>
+<tr><td>Armour, rings, necks, cloaks, ranged weapons</td><td>100</td></tr>
+<tr><td>Shields and off-hand items</td><td>125</td></tr>
+<tr><td>One-handed weapons and trinkets</td><td>150</td></tr>
+<tr><td>Two-handed weapons</td><td>200</td></tr>
+</table>
+
+<h2>5. Bidding on an item</h2>
+<p>When the Master Looter starts bidding, your bidding window opens. It shows:</p>
+<ul>
+<li>the item, its slot, its GP cost and a countdown, which turns red in the last 5 seconds;</li>
+<li><b>Best in Slot</b>: which guild BiS lists the item is on, and whether it is on your personal list;</li>
+<li>your own EP, GP, PR and CP;</li>
+<li>four choices: <b>Main Spec</b>, <b>Off Spec</b>, <b>Cosmetic</b> and <b>Pass</b>.</li>
+</ul>
+<p>Pick one and press <b>Submit response</b>. You can change your mind and submit again until bidding closes; your newest answer replaces the old one.</p>
+<table>
+<tr><th width="18%">Choice</th><th>Who wins</th><th width="28%">What it costs</th></tr>
+<tr><td><b>Main Spec</b></td><td>Highest PR among Main Spec bids</td><td>100% of the item's GP</td></tr>
+<tr><td><b>Off Spec</b></td><td>Highest PR, only if nobody bid Main Spec</td><td>50% of the item's GP</td></tr>
+<tr><td><b>Cosmetic</b></td><td>Highest CP bid, only if nobody bid Main or Off Spec</td><td>The CP you bid</td></tr>
+<tr><td><b>Pass</b></td><td>&#8212;</td><td>Nothing</td></tr>
+</table>
+<p><b>Cosmetic bids.</b> When you select Cosmetic, minus and plus buttons appear inside the Cosmetic card. The minimum bid is 10 CP and it goes up in steps of 5. You cannot bid more CP than you have.</p>
+<p><b>Items you cannot use.</b> If your class can never equip an item (for example a Mage and plate armour), Main Spec and Off Spec are greyed out for you.</p>
+<p><b>Ties.</b> Each bid is given a random roll when it arrives. If two people have exactly the same PR, or bid the same CP, the higher roll wins.</p>
+<p><b>Closing.</b> Bidding closes after the timer (30 seconds by default) or as soon as everyone has answered. If you do nothing you are treated as not interested. The winner is announced in raid chat.</p>
+<p class="note">Best in Slot is shown for information only. It never changes who wins.</p>
+
+<h2>6. The main window</h2>
+<p>Raiders see six tabs, all read-only.</p>
+<table>
+<tr><th width="18%">Tab</th><th>What it shows</th></tr>
+<tr><td><b>Standings</b></td><td>Every guild member's EP, GP, PR and CP. Click a column heading to sort. Type in <b>Find</b> to search by character or class; searching an alt's name finds its main. A main with linked alts shows "+1 alt".</td></tr>
+<tr><td><b>Loot</b></td><td>Every item awarded: when, the item, the winner, the type of bid and the cost.</td></tr>
+<tr><td><b>Attendance</b></td><td>Every tracked raid on the left with its date, boss kills, raiders and standby count. Click a raid to see who was there, how many kills each person was present or on standby for, whether they were there from the start, and the EP they earned. The top row gives each person's attendance over the last 20 raids as a percentage. Standby counts as attending.</td></tr>
+<tr><td><b>History</b></td><td>Every change to anyone's points, newest first, with the type, who was affected, the change and the reason.</td></tr>
+<tr><td><b>Alts</b></td><td>Which characters are linked to which main (see section 20).</td></tr>
+<tr><td><b>BiS</b></td><td>The Best in Slot lists the guild has published, and your personal lists.</td></tr>
+</table>
+<p>The badge at the top right shows whether your data is <b>Synced</b> with the guild or still <b>Syncing</b>.</p>
+
+<h2>7. Personal Best in Slot lists</h2>
+<p>You can import your own BiS list from OXM.gg so your bidding window tells you when an item is on it. The Master Looter also sees "BiS" next to your bid.</p>
+<ol>
+<li>In the OXM BiS Manager, export your list. It is a long line of text starting with <span class="code">OXM:</span>.</li>
+<li>Open the <b>BiS</b> tab (or <span class="code">/sl bis</span>) and paste it into the box. It is checked straight away and a preview appears.</li>
+<li>Press <b>Approve and sync</b>. Personal lists stay on your own computer and are never sent to anyone.</li>
+</ol>
+<p>To remove one, select it in the saved lists and press <b>Remove</b>. <span class="code">/sl bis find [item]</span> lists every BiS list an item is on, and item tooltips show it too.</p>
+
+<h2>8. Whisper commands</h2>
+<p>These work even for someone without the addon.</p>
+<ul>
+<li><b>Check your points:</b> whisper <span class="code">epgp</span> to any officer or the guild master who is online with the addon. You are whispered back your EP, GP and PR. An alt gets its main's figures. Officers can turn this off.</li>
+<li><b>Join standby:</b> while a raid is being tracked, whisper <span class="code">standby</span> to the officer who started the raid. A whisper confirms it. <span class="code">standby off</span> takes you off. Joining late means you miss the raid-start EP but earn from the next boss kill.</li>
+</ul>
+<p>Only the bare word works; a sentence that contains it is ignored.</p>
+
+<h2>9. Exporting your data</h2>
+<p><span class="code">/sl export</span> opens the export window. Addons cannot save files, so each button fills a text box that you copy out: click in the box, press <b>Ctrl+A</b>, then <b>Ctrl+C</b>, and paste into a spreadsheet or text file.</p>
+<ul>
+<li><b>Standings</b>, <b>Loot history</b>, <b>Attendance</b> and <b>All changes</b> as CSV, for a spreadsheet.</li>
+<li><b>Full backup</b>: all the guild's point records, rules, alt links and BiS lists.</li>
+</ul>
+
+<h2>10. Commands for everyone</h2>
+<table>
+<tr><th width="34%">Command</th><th>What it does</th></tr>
+<tr><td class="code">/sl</td><td>Open the main window</td></tr>
+<tr><td class="code">/sl bis</td><td>Open the BiS tab</td></tr>
+<tr><td class="code">/sl bis find [item]</td><td>List the BiS lists an item is on</td></tr>
+<tr><td class="code">/sl export</td><td>Open the export window</td></tr>
+<tr><td class="code">/sl alts</td><td>List linked alts</td></tr>
+<tr><td class="code">/sl standby</td><td>Show the standby list</td></tr>
+<tr><td class="code">/sl sync</td><td>Ask the guild for anything you are missing</td></tr>
+<tr><td class="code">/sl minimap</td><td>Show or hide the minimap button</td></tr>
+<tr><td class="code">/sl resetwindows</td><td>Move all windows back to their default places</td></tr>
+<tr><td class="code">/sl fonts</td><td>Switch between the addon's fonts and the game's own font</td></tr>
+<tr><td class="code">/sl diag</td><td>Print diagnostics to send to an officer when something is wrong</td></tr>
+<tr><td class="code">/sl help</td><td>List every command</td></tr>
+</table>
+
+<h2>11. Troubleshooting</h2>
+<table>
+<tr><th width="34%">Problem</th><th>What to do</th></tr>
+<tr><td>The addon does not load</td><td>Check the folder is named exactly <span class="code">SynisterLoot</span> and sits directly in <span class="code">AddOns</span>. Restart the game fully.</td></tr>
+<tr><td>My bidding window did not open</td><td>Make sure the addon is enabled and up to date. Tell the Master Looter; their window shows you as "without the addon" or "awaiting response".</td></tr>
+<tr><td>My points look wrong or out of date</td><td>Type <span class="code">/sl sync</span>. Points arrive from an officer, so one must be online. Check the History tab for the change you expected.</td></tr>
+<tr><td>Text is missing or hard to read</td><td><span class="code">/sl fonts</span> switches to the game's font.</td></tr>
+<tr><td>A window is off the screen</td><td><span class="code">/sl resetwindows</span></td></tr>
+<tr><td>I see a Lua error</td><td>Install BugSack and BugGrabber, then send the error text and the output of <span class="code">/sl diag</span> to an officer.</td></tr>
+</table>
+
+<h1 class="part">Part 2 &#8212; For Loot Masters, officers and the guild master</h1>
+
+<h2>12. Roles and permissions</h2>
+<p>Who counts as an officer is decided by guild rank. The <b>Officer rank</b> setting (default 1) means rank 0 (the guild master) and rank 1 are officers. Every client checks this against its own guild roster, and ignores point changes, settings and guild lists sent by anyone who is not an officer.</p>
+<table>
+<tr><th width="40%">Can&#8230;</th><th>Member</th><th>Loot Master, not officer</th><th>Officer</th><th>Guild master</th></tr>
+<tr><td>Bid; view standings, loot, attendance, history, alts and BiS</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Import personal BiS lists; export data</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Open the Master Looter window</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Start bidding and award items (while Loot Master)</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>See the Raid and Settings tabs</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Award, adjust, decay, reverse, start raids, manage standby</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Change rules and prices, link alts, publish guild BiS lists, restore backups</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Share the officer rank setting with the guild</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+<tr><td>Wipe history</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+</table>
+<p class="note"><b>The Loot Master must be an officer.</b> A Loot Master who is not an officer can open the Master Looter window and see the queue, but <b>Start bidding</b> is refused, because the guild would not accept their awards. Make an officer Loot Master (the raid leader can also run bidding if they are an officer).</p>
+
+<h2>13. Setting up the guild for the first time</h2>
+<ol>
+<li><b>Everyone installs the same version.</b> Point people at the releases page.</li>
+<li><b>Check the officer rank.</b> Each officer types <span class="code">/sl diag</span> and confirms "officer: true". If your officer ranks are not 0 and 1, the guild master sets <b>Officer rank</b> on the Settings tab; only the guild master's setting is shared with the guild. An officer who sees the member view can fix their own client with <span class="code">/sl set officerRank &lt;number&gt;</span>.</li>
+<li><b>Set the rules.</b> Go through the Settings tab (section 14): base GP, costs, bid timer, decay, raid EP amounts, standby share and loot quality.</li>
+<li><b>Set the prices.</b> Press <b>GP cost by slot</b> on the Settings tab and adjust each slot. Fix the price of a single special item with <span class="code">/sl itemgp &lt;item&gt; &lt;value&gt;</span>.</li>
+<li><b>Seed starting points</b> if you are moving from another system. Use <b>Adjust one character</b> on the Raid tab with a clear reason such as "Carried over from old EPGP".</li>
+<li><b>Link alts</b> on the Alts tab (section 20).</li>
+<li><b>Publish guild BiS lists</b> on the BiS tab (section 21).</li>
+<li><b>Take a full backup</b> and keep it somewhere safe (section 23).</li>
+<li><b>Do a dry run</b> before the first real raid (section 25).</li>
+</ol>
+
+<h2>14. The Settings tab</h2>
+<p>Click a box, type the new value and press <b>Enter</b>; clicking away also saves and <b>Escape</b> cancels. Out-of-range values are refused, and the line at the bottom says why. Every change is shared with the guild; if two officers change the same setting, the newer change wins.</p>
+<table>
+<tr><th width="30%">Setting</th><th width="12%">Default</th><th>What it does</th></tr>
+<tr><td>Base GP</td><td>1000</td><td>Added to everyone's GP when working out PR</td></tr>
+<tr><td>Main Spec cost</td><td>1</td><td>Multiplier on the item's GP for a Main Spec win</td></tr>
+<tr><td>Off Spec cost</td><td>0.5</td><td>Multiplier on the item's GP for an Off Spec win</td></tr>
+<tr><td>Bid timer</td><td>30</td><td>Seconds bidding stays open</td></tr>
+<tr><td>Officer rank</td><td>1</td><td>Highest rank index that counts as officer (0 = guild master)</td></tr>
+<tr><td>Decay</td><td>10</td><td>Percentage removed when decay is applied</td></tr>
+<tr><td>Cosmetic minimum bid</td><td>10</td><td>Lowest CP bid allowed</td></tr>
+<tr><td>Cosmetic bid step</td><td>5</td><td>CP bids go up in steps of this</td></tr>
+<tr><td>Raid start EP</td><td>100</td><td>EP to the group when a raid is started (0 = off)</td></tr>
+<tr><td>Boss kill EP</td><td>50</td><td>EP to the group for each boss kill (0 = off)</td></tr>
+<tr><td>Loot quality queued</td><td>4</td><td>Lowest item quality added to the loot queue (3 = rare, 4 = epic)</td></tr>
+<tr><td>Standby share</td><td>100</td><td>Percentage of raid EP paid to people on standby</td></tr>
+</table>
+<p><b>Options</b> (tick boxes, all on by default except test mode):</p>
+<ul>
+<li>Close bidding once everyone has answered</li>
+<li>Announce awards in raid chat</li>
+<li>Block Main and Off Spec bids on unusable items</li>
+<li>Offer to award EP after a boss kill (only used when no raid is being tracked)</li>
+<li>Decay reduces gear GP as well as EP</li>
+<li>Guild members can whisper "standby" to join standby</li>
+<li>Answer a whispered "epgp" with that member's EP, GP and PR</li>
+<li>Test mode: bidding without a master-loot raid (stays on your own computer)</li>
+</ul>
+<p>The <b>Sync</b> card has <b>Sync now</b>, <b>Export and backup</b> and, for the guild master only, <b>Wipe history</b>. The <b>Windows</b> card resets window positions and switches fonts.</p>
+
+<h2>15. Running a raid night, step by step</h2>
+<h3>Before the raid</h3>
+<ol>
+<li>Decide which officer is Loot Master and which officer will track the raid (it can be the same person). Check everyone has the current version.</li>
+<li>Form the raid. Set the loot method to <b>Master Looter</b> with the officer as Loot Master, and the loot threshold to match <b>Loot quality queued</b>.</li>
+<li>Add any standby players on the Raid tab, or let them whisper <span class="code">standby</span> once the raid starts.</li>
+</ol>
+<h3>Starting</h3>
+<ol start="4">
+<li>The tracking officer opens the <b>Raid</b> tab, presses <b>Start raid</b> and confirms. Everyone in the group, and the standby list, gets the raid-start EP. Raid chat announces the start and who to whisper for standby.</li>
+<li>Only this officer pays out for the rest of the night. Another officer's Start button tells them who is already tracking, so kills are never paid twice. The tracking officer should stay in the raid until the end.</li>
+</ol>
+<h3>Each boss</h3>
+<ol start="6">
+<li>When a boss dies, the tracking officer's addon awards the boss-kill EP to everyone in the group, and the standby share to standby, and says so in raid chat. Nothing to click.</li>
+<li>Wipes award nothing automatically. To reward a long night of wipes, use <b>Award to everyone in your group</b> on the Raid tab with a reason.</li>
+<li>The Loot Master opens the boss's loot. Items at or above the quality threshold go into the loot queue and the Master Looter window opens.</li>
+<li>For each item: select it, check the GP cost, press <b>Start bidding</b>, wait for the bids, then <b>Award</b> (sections 16 and 17).</li>
+<li>For items nobody wants, press <b>Disenchant</b>, <b>Guild bank</b> or <b>Skip</b>. No points change.</li>
+</ol>
+<h3>Ending</h3>
+<ol start="11">
+<li>The tracking officer presses <b>End raid</b>. A summary goes to chat and the standby list is cleared. A raid left running closes itself after 12 hours.</li>
+<li>Check the Loot and Attendance tabs. Fix any mistake by reversing it (section 19).</li>
+<li>Take a full backup every so often.</li>
+</ol>
+<p class="note">If the tracker does not award EP after a boss kill, award it by hand from the Raid tab and report it. Automatic kill detection relies on the game reporting the encounter to addons.</p>
+
+<h2>16. The Master Looter window</h2>
+<p>Open it with <b>Open Master Looter window</b> on the Loot tab, right-click on the minimap button, or <span class="code">/sl ml</span>. It also opens by itself when you loot a boss as Loot Master.</p>
+<ul>
+<li><b>Loot queue</b> (left): items from the loot window, or added by hand with <span class="code">/sl add [item link]</span>. Each shows its slot, cost and status. <b>Clear finished</b> removes awarded and skipped items.</li>
+<li><b>This item instead</b>: <b>Skip</b>, <b>Disenchant</b> or <b>Guild bank</b> closes the selected item with no points change and a line in raid chat.</li>
+<li><b>Before bidding</b>: the item and an editable <b>GP cost</b>. Change it for one-off pricing, then press <b>Start bidding</b>.</li>
+<li><b>During bidding</b>: a countdown, the count of bids, passes and people still to answer, and <b>Close bidding</b> to end it early. <b>Awaiting response</b> at the bottom names who has not answered.</li>
+<li><b>Bids table</b>: every bidder with class, bid type, PR (or CP bid), the cost they would pay, and whether the item is on their BiS list, with the winner first.</li>
+<li><b>Recommended winner</b>: the winner by the rules, why, and their PR before and after.</li>
+<li><b>Raid chat on award</b>: a preview of the announcement.</li>
+<li><b>Reopen bidding</b> restarts bidding on the current item. <b>Cancel session</b> puts the item back in the queue and changes no points.</li>
+</ul>
+
+<h2>17. Awarding, overriding and handing over items</h2>
+<h3>Normal award</h3>
+<p>Press <b>Award to &lt;name&gt;</b>. The addon gives the item through master loot. Points are charged only once the game confirms the transfer; then the award is recorded, shared with the guild and announced in raid chat.</p>
+<h3>Overriding the recommendation</h3>
+<p>Press <b>Override with reason</b>, click a different bidder in the table, type why in the reason box (for example "Tank priority agreed by officers") and award. The reason is stored in History. <b>Use recommended</b> goes back.</p>
+<h3>When the hand-over cannot happen automatically</h3>
+<p>If the loot window is closed, the item is not in it, or master loot is not active, the addon asks whether to <b>record the award anyway and hand the item over yourself</b>. Say yes, then trade the item to the winner. If a transfer was attempted but not confirmed, you are asked whether to record it anyway; say no if the item did not move.</p>
+<h3>Nobody bids</h3>
+<p>Raid chat says no bids were received. Choose Disenchant, Guild bank or Skip.</p>
+
+<h2>18. The Raid tab: awards, adjustments and decay</h2>
+<ul>
+<li><b>Raid tracking</b>: Start raid / End raid, and the <b>Standby</b> list. Type a name and press <b>Add or remove</b>; a name already on the list is removed. <b>Clear</b> empties it. Only guild members can be added, and a first name is enough if it is unique.</li>
+<li><b>Award to everyone in your group</b>: EP and/or CP with a reason, for wipes, bonuses or anything the tracker does not cover. Standby is not included.</li>
+<li><b>Adjust one character</b>: name, EP, GP and CP changes (negative numbers subtract) and a reason. Every adjustment is recorded.</li>
+<li><b>Decay</b>: <b>Apply decay now</b> reduces everyone's EP, and gear GP if that option is on, by the Decay percentage. Agree a schedule as a guild, for example weekly after the last raid.</li>
+</ul>
+<p><b>Standby rules.</b> Standby players get the standby share of raid-start and boss-kill EP. Anyone on the list who is also in the raid group is paid only as a raider, and an alt on standby while its main is in the raid gets nothing extra. The list lives on the tracking officer's computer and is cleared when the raid ends.</p>
+
+<h2>19. Fixing mistakes</h2>
+<p>Nothing is ever deleted. To undo a change, open the <b>History</b> tab, select the entry, type a reason and press <b>Reverse selected entry</b>. This adds a new entry that cancels the old one out, so the trail stays complete. A reversed raid award also drops out of the Attendance tab.</p>
+<p>To correct an amount rather than undo it, reverse the entry and make the right one, or use <b>Adjust one character</b>.</p>
+
+<h2>20. Mains and alts</h2>
+<p>On the <b>Alts</b> tab, type the alt's name and the main's name and press <b>Link alt</b> (or <span class="code">/sl link &lt;alt&gt; &gt; &lt;main&gt;</span>).</p>
+<ul>
+<li>The alt uses the main's EP, GP and CP. It bids with the main's PR, EP it earns goes to the main, and items it wins charge the main.</li>
+<li>Anything the alt held before linking is moved to the main in one recorded adjustment.</li>
+<li>A main and alt in the same raid are paid once.</li>
+<li>Alts disappear from Standings and the main shows "+1 alt". Searching an alt's name finds the main.</li>
+<li>An alt cannot have alts, and a main with alts cannot become someone else's alt.</li>
+<li><b>Unlink selected</b> stops the sharing. Everything earned stays with the main and the alt starts from zero.</li>
+</ul>
+<p>If a Standings row says "alt holding points: link it again", some points landed on the alt just before the link reached that client. Linking it again moves them across.</p>
+
+<h2>21. Guild Best in Slot lists</h2>
+<p>Guild lists are what every raider's bidding window shows for an item. Only officers can add, replace or remove them.</p>
+<ol>
+<li>Export the class and spec list from the OXM BiS Manager.</li>
+<li>Paste it into the BiS tab, check the preview, choose <b>Guild BiS list</b> and press <b>Approve and sync</b>.</li>
+</ol>
+<p>The list reaches everyone online straight away, and anyone who logs in later gets it from an online officer. Importing a newer export for the same class, spec and phase replaces it. <b>Remove</b> removes a guild list for the whole guild, and an old copy on someone's computer cannot bring it back. <b>Share all guild lists</b> resends every list if someone is missing one.</p>
+
+<h2>22. How guild sync works</h2>
+<ul>
+<li>Every points change, rule, price, alt link and guild BiS list is sent over the guild addon channel to everyone online.</li>
+<li>Someone who was offline catches up when they log in, <b>from an officer who is online</b>. Members cannot pass data to each other, so at least one officer needs to be on.</li>
+<li>Each client accepts changes only from characters its own roster shows as officers.</li>
+<li>For rules and BiS lists, the newest change wins, one item at a time.</li>
+<li><span class="code">/sl sync</span> or <b>Sync now</b> forces a check.</li>
+</ul>
+<p>These stay on one computer: test mode, the BiS phase filter, window positions, personal BiS lists, the standby list and the raid in progress.</p>
+
+<h2>23. Backup, restore and wiping history</h2>
+<h3>Backup</h3>
+<p>Open <b>Export and backup</b> (Settings tab, or <span class="code">/sl export</span>), press <b>Full backup</b>, copy the text and paste it into a text file. It contains every point record, the guild rules and prices, alt links and BiS lists. The game also keeps everything in <span class="code">WTF\Account\&lt;account&gt;\SavedVariables\SynisterLoot.lua</span>; copying that file while the game is closed is a complete backup too.</p>
+<h3>Restore (officers)</h3>
+<p>Paste a full backup into the export window and press <b>Restore from pasted backup</b>. Restoring <b>merges</b>: records you already have are skipped, newer rules and lists still win, nothing is deleted, and what was restored is shared with the guild. It cannot roll back a mistake (use Reverse for that), and a backup only restores into the guild it came from.</p>
+<h3>Wiping history (guild master only)</h3>
+<ul>
+<li><b>Wipe history</b> on the Settings tab, or <span class="code">/sl wipe keep</span>, deletes every History record for the whole guild and keeps current standings as one carried-over record.</li>
+<li><span class="code">/sl wipe all</span> deletes every record and resets everyone to zero. Use this to clear out test data before going live.</li>
+</ul>
+<p class="note"><b>A wipe cannot be undone.</b> Loot history and attendance go with it, and a backup taken before the wipe will not restore the old records. Take a full backup first if you want them for reference. Clients on older versions ignore the wipe until they update.</p>
+
+<h2>24. Full command reference</h2>
+<table>
+<tr><th width="38%">Command</th><th>What it does</th><th width="20%">Who</th></tr>
+<tr><td class="code">/sl</td><td>Open the main window</td><td>All</td></tr>
+<tr><td class="code">/sl ml</td><td>Master Looter window</td><td>Loot Master, officers</td></tr>
+<tr><td class="code">/sl add [item link or ID]</td><td>Add an item to the loot queue by hand</td><td>Loot Master, officers</td></tr>
+<tr><td class="code">/sl raid start | end</td><td>Start or end raid tracking</td><td>Officers</td></tr>
+<tr><td class="code">/sl standby [name | clear]</td><td>Show the standby list, add or remove someone, or empty it</td><td>Officers (show: all)</td></tr>
+<tr><td class="code">/sl ep &lt;amount&gt; &lt;reason&gt;</td><td>Award EP to your group</td><td>Officers</td></tr>
+<tr><td class="code">/sl cp &lt;amount&gt; &lt;reason&gt;</td><td>Award CP to your group</td><td>Officers</td></tr>
+<tr><td class="code">/sl adjust &lt;name&gt; &lt;ep&gt; &lt;gp&gt; &lt;cp&gt; &lt;reason&gt;</td><td>Adjust one character</td><td>Officers</td></tr>
+<tr><td class="code">/sl decay</td><td>Apply decay</td><td>Officers</td></tr>
+<tr><td class="code">/sl link &lt;alt&gt; &gt; &lt;main&gt;</td><td>Link an alt to a main</td><td>Officers</td></tr>
+<tr><td class="code">/sl unlink &lt;alt&gt;</td><td>Unlink an alt</td><td>Officers</td></tr>
+<tr><td class="code">/sl alts</td><td>List linked alts</td><td>All</td></tr>
+<tr><td class="code">/sl set [name value]</td><td>Show or change a setting</td><td>Officers</td></tr>
+<tr><td class="code">/sl price [SLOT value]</td><td>Show or change slot prices</td><td>Officers</td></tr>
+<tr><td class="code">/sl itemgp &lt;item&gt; &lt;value&gt;</td><td>Fixed price for one item</td><td>Officers</td></tr>
+<tr><td class="code">/sl bis</td><td>BiS tab</td><td>All</td></tr>
+<tr><td class="code">/sl bis find [item]</td><td>List the BiS lists an item is on</td><td>All</td></tr>
+<tr><td class="code">/sl export</td><td>Export, backup and restore window</td><td>All (restore: officers)</td></tr>
+<tr><td class="code">/sl wipe keep | all</td><td>Wipe History, keeping or zeroing standings</td><td>Guild master</td></tr>
+<tr><td class="code">/sl test</td><td>Test mode: queue loot and run bidding without a master-loot raid</td><td>All (own client)</td></tr>
+<tr><td class="code">/sl sync</td><td>Sync now</td><td>All</td></tr>
+<tr><td class="code">/sl diag</td><td>Client diagnostics</td><td>All</td></tr>
+<tr><td class="code">/sl debug</td><td>Toggle debug output</td><td>All</td></tr>
+<tr><td class="code">/sl minimap</td><td>Show or hide the minimap button</td><td>All</td></tr>
+<tr><td class="code">/sl resetwindows</td><td>Reset window positions</td><td>All</td></tr>
+<tr><td class="code">/sl fonts</td><td>Switch fonts</td><td>All</td></tr>
+</table>
+
+<h2>25. Before your first live raid</h2>
+<p>Run through this with at least one officer and one member, with BugSack installed so errors are captured.</p>
+<p class="tochead">Solo (each officer)</p>
+<ol>
+<li><span class="code">/sl diag</span> shows your full name, guild, rank, and "officer: true".</li>
+<li>Award yourself some EP and CP from the Raid tab. <span class="code">/reload</span> and check they are still there.</li>
+<li><span class="code">/sl test</span>, then <span class="code">/sl add</span> with a shift-clicked item. Start bidding, submit Main Spec, award it and accept the manual hand-over. GP is charged.</li>
+<li>Reverse that award in History.</li>
+</ol>
+<p class="tochead">Officer and member together</p>
+<ol start="5">
+<li>The officer's changes appear on the member within a few seconds.</li>
+<li>Log the member out, make a change, log them back in: they catch up.</li>
+<li>The member does not see the Raid or Settings tabs and cannot change points.</li>
+<li>The member whispers <span class="code">epgp</span> to the officer and gets their figures back.</li>
+</ol>
+<p class="tochead">In a master-loot group</p>
+<ol start="9">
+<li>Start raid, kill a boss, and check EP is awarded and announced. If not, award by hand and report it.</li>
+<li>Loot a qualifying item (lower <b>Loot quality queued</b> temporarily if needed). Start bidding: every member's window opens, and a class that cannot use the item has Main and Off Spec greyed out.</li>
+<li>Award: the item lands in the winner's bags, raid chat announces it, and GP updates for everyone.</li>
+<li>End raid and check the Attendance tab.</li>
+<li>When everything works, the guild master runs <span class="code">/sl wipe all</span> to clear the test data, and officers re-enter any carried-over starting points.</li>
+</ol>
+
+<h2>26. Known limits</h2>
+<ul>
+<li>Version 1.1.0 has been tested in a simulated multi-client environment and used solo in the game. A full live raid and syncing between two real players are still to be proven, so run section 25 first.</li>
+<li>Wipes are not awarded EP automatically.</li>
+<li>Members can only catch up when an officer is online.</li>
+<li>The standby list and the raid in progress live on the tracking officer's computer.</li>
+<li>Whispers sent during a boss fight may not reach the addon; whisper again after the fight.</li>
+<li>Very large histories can take a moment to export.</li>
+<li>There are no special rules for legendaries, recipes or guild-bank allocation beyond editing the cost by hand.</li>
+</ul>
+</body>
