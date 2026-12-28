@@ -6,19 +6,100 @@ L.queue = {}     -- { itemID, link, source = "loot"|"manual", status = "queued"|
 L.open = false
 
 local pending    -- { slot, callback } while waiting for the game to confirm a transfer
+local asking = false
+local SESSION_TTL = 12 * 3600
 
--- Loot is tracked for the master looter of a group, or for anyone in test mode.
-function L:ShouldTrack()
-    if SL.settings.testMode then return true end
+----------------------------------------------------------------------
+-- Raid session: when an officer becomes master looter they are asked whether to use
+-- Synister Loot for this raid. The answer is kept per character, so a /reload does not
+-- ask again; leaving the group or handing loot to someone else clears it.
+----------------------------------------------------------------------
+local function sessions()
+    local root = SL.DB and SL.DB.root
+    if not root then return nil end
+    root.lootSession = root.lootSession or {}
+    return root.lootSession
+end
+
+-- true (use it), false (not this raid) or nil (not asked yet).
+function L:SessionAnswer()
+    local list = sessions()
+    local entry = list and SL.me and list[SL.me]
+    if not entry then return nil end
+    if time() - (entry.at or 0) > SESSION_TTL then
+        list[SL.me] = nil
+        return nil
+    end
+    return entry.on
+end
+
+function L:SetSession(on)
+    local list = sessions()
+    if not list or not SL.me then return end
+    if on == nil then
+        list[SL.me] = nil
+    else
+        list[SL.me] = { on = on and true or false, at = time() }
+    end
+    SL:Fire("SESSION")
+    if on and self.open then self:Scan() end
+end
+
+function L:IsMasterLooter()
     if not IsInGroup() then return false end
     local master, looter = SL.Group:MasterLooter()
-    return master and looter == SL.me
+    return (master and looter == SL.me) and true or false
+end
+
+-- Loot is tracked for the master looter once they have said yes for this raid (or
+-- always, if the guild turned the question off), and for anyone in test mode.
+function L:ShouldTrack()
+    if SL.settings.testMode then return true end
+    if not self:IsMasterLooter() then return false end
+    if not SL.settings.sessionPrompt then return true end
+    return self:SessionAnswer() == true
 end
 
 -- Who gets a way into the Master Looter window: officers, and whoever is handing out
 -- loot right now (the group's master looter, or anyone in test mode).
 function L:CanMaster()
-    return SL.Guild:CanWrite() or self:ShouldTrack() or false
+    return SL.Guild:CanWrite() or SL.settings.testMode and true or self:IsMasterLooter()
+end
+
+function L:CheckSession()
+    if asking or not SL.settings.sessionPrompt or not self:IsMasterLooter() then return end
+    if self:SessionAnswer() ~= nil then return end
+    if not SL.Guild:CanWrite() then
+        if not self.warned then
+            self.warned = true
+            SL.Print("You are the Master Looter, but only officers can run Synister Loot bidding.")
+        end
+        return
+    end
+    asking = true
+    SL.Confirm("You are the Master Looter.\n\nUse Synister Loot EPGP for this raid?\n\n"
+        .. "Yes opens the Master Looter window with the items each time you loot a boss.",
+        function()
+            asking = false
+            L:SetSession(true)
+            SL.Print("Synister Loot is on for this raid. Boss loot opens the Master Looter window. /sl session off to stop.")
+        end,
+        function()
+            asking = false
+            L:SetSession(false)
+            SL.Print("Synister Loot is off for this raid. /sl session on to use it after all.")
+        end)
+end
+
+local function groupChanged()
+    if not IsInGroup() then
+        if L:SessionAnswer() ~= nil then L:SetSession(nil) end
+        L.warned = nil
+        return
+    end
+    local master, looter = SL.Group:MasterLooter()
+    if master and looter and looter ~= SL.me and L:SessionAnswer() ~= nil then L:SetSession(nil) end
+    L:CheckSession()
 end
 
 local function slotItem(slot)
@@ -143,8 +224,12 @@ end
 function L:OnLogin()
     local function opened()
         L.open = true
+        if L:IsMasterLooter() and L:SessionAnswer() == nil then L:CheckSession() end
         L:Scan()
     end
+    SL:Listen("GROUP", groupChanged)
+    -- Give the guild roster a moment at login, so officers are recognised before asking.
+    SL.After(3, groupChanged)
     SL:On("LOOT_OPENED", opened)
     SL:On("LOOT_READY", opened)
     SL:On("LOOT_CLOSED", function()
@@ -168,6 +253,8 @@ function L:OnLogin()
         end
         if not IsInRaid() then return end
         if not SL.settings.bossPrompt or not SL.Guild:CanWrite() then return end
+        -- The master looter said no to Synister Loot for this raid: stay quiet.
+        if SL.settings.sessionPrompt and L:IsMasterLooter() and L:SessionAnswer() == false then return end
         if not SL.Group:IsLootAuthority(SL.me) then return end
         local amount = SL.settings.epBoss or 0
         if amount <= 0 then return end

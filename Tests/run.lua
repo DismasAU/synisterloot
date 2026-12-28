@@ -839,4 +839,38 @@ test("a hidden guild roster does not error or forget the officers", function()
     D.Guild:Refresh()
 end)
 
+test("the master looter is asked whether to use Synister Loot this raid", function()
+    local test, confirm = D.settings.testMode, dray.autoConfirm
+    D.settings.testMode = false
+    D.Loot:Clear()
+    D.Loot:SetSession(nil)
+    dray.autoConfirm = false
+    local asked = #dray.popups
+    D:Fire("GROUP")
+    eq(#dray.popups, asked + 1, "asked once")
+    assert(dray.popups[#dray.popups]:find("Use Synister Loot EPGP for this raid", 1, true))
+    eq(D.Loot:SessionAnswer(), false)
+    D:Fire("GROUP")
+    eq(#dray.popups, asked + 1, "not asked again in the same raid")
+    dray.openLoot({ 1001, 1002, 1003 })
+    eq(#D.Loot.queue, 0, "nothing queued after answering no")
+    dray.fire("LOOT_CLOSED")
+    dray.env.SlashCmdList.SYNISTERLOOT("session on")
+    eq(D.Loot:SessionAnswer(), true)
+    dray.openLoot({ 1001, 1002, 1003 })
+    assert(#D.Loot.queue > 0, "boss loot is queued once on")
+    dray.fire("LOOT_CLOSED")
+    eq(T.Loot:SessionAnswer(), nil, "members are never asked")
+    local raid = H.raid
+    H.raid = {}
+    H.rosterChanged()
+    eq(D.Loot:SessionAnswer(), nil, "leaving the group forgets the answer")
+    H.raid = raid
+    dray.autoConfirm = true
+    H.rosterChanged()
+    eq(D.Loot:SessionAnswer(), true, "the next raid asks again")
+    D.Loot:Clear()
+    D.settings.testMode, dray.autoConfirm = test, confirm
+end)
+
 print(string.format("\n%d tests passed.", passed))

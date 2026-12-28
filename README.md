@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 1.1.3.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 1.2.0.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 A full user manual for raiders and officers is in [Manual/SynisterLoot-User-Manual.pdf](Manual/SynisterLoot-User-Manual.pdf). Its source is `Manual/manual.html`; rebuild it with `python Manual/build.py` (needs PyMuPDF, and fontTools for a searchable PDF).
 
@@ -18,7 +18,7 @@ Everyone in the raid needs the addon to bid. Raiders without it show up in the M
 
 ## How loot works
 
-1. The Master Looter opens a boss's loot window. Epic and better items are added to the loot queue and the Master Looter window opens.
+1. When an officer becomes Master Looter, the addon asks **Use Synister Loot EPGP for this raid?** On **Yes**, each boss loot window adds the epic and better items to the loot queue and opens the Master Looter window. **No** leaves the addon idle for that raid; `/sl session on|off` changes the answer. The answer survives a `/reload` and is asked again in the next raid. Officers can turn the question off on the Settings tab, which makes the window open every time without asking.
 2. They pick an item, check the GP cost, and press **Start bidding**.
 3. Every raider's bidding window opens showing the item, its cost, which class/spec BiS lists it is on, and their own EP, GP, PR and CP.
 4. Raiders choose a response. Bids are whispered to the Master Looter's addon, so nobody else sees them. A bid can be changed until bidding closes.

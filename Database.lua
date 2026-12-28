@@ -19,6 +19,7 @@ DB.DEFAULTS = {
     announce = true,
     strictEligibility = true,
     bossPrompt = true,
+    sessionPrompt = true,   -- ask the master looter whether to use Synister Loot each raid
     testMode = false,       -- track loot and allow sessions without a master-looter raid
     bisPhase = false,       -- false = show every imported phase
     epAttendance = 100,

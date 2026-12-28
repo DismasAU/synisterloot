@@ -6,12 +6,13 @@ local SETTINGS = {
     closeEarly = "boolean", minQuality = "number", officerRank = "number", decayPercent = "number",
     decayGP = "boolean", announce = "boolean", strictEligibility = "boolean", bossPrompt = "boolean",
     testMode = "boolean", bisPhase = "phase", epAttendance = "number", epBoss = "number",
-    epWipe = "number", epStandby = "number", standbyPercent = "number", standbyWhisper = "boolean", epgpWhisper = "boolean", cpRaid = "number", cpMinBid = "number", cpIncrement = "number",
+    epWipe = "number", epStandby = "number", standbyPercent = "number", standbyWhisper = "boolean", epgpWhisper = "boolean", sessionPrompt = "boolean", cpRaid = "number", cpMinBid = "number", cpIncrement = "number",
 }
 
 local HELP = {
     "/sl - open standings",
     "/sl ml - open the Master Looter window",
+    "/sl session on|off - use Synister Loot for this raid (Master Looter)",
     "/sl add [item link or ID] - add an item to the loot queue",
     "/sl raid start | end - track a raid: boss kills award EP automatically",
     "/sl link <alt> > <main> - an alt shares its main's points   /sl unlink <alt>   /sl alts",
@@ -116,6 +117,20 @@ local function handle(msg)
         SL.MainWindow:Show("Raid")
     elseif cmd == "help" then
         for _, line in ipairs(HELP) do SL.Print(line) end
+    elseif cmd == "session" then
+        local arg = rest:lower():match("^%s*(%S*)")
+        if arg == "on" or arg == "off" then
+            if not SL.Loot:IsMasterLooter() and not SL.settings.testMode then
+                return SL.Print("Only the Master Looter has a raid session to turn on or off.")
+            end
+            SL.Loot:SetSession(arg == "on")
+            SL.Print(arg == "on" and "Synister Loot is on for this raid: boss loot opens the Master Looter window."
+                or "Synister Loot is off for this raid.")
+        else
+            local answer = SL.Loot:SessionAnswer()
+            SL.Print("Synister Loot this raid: " .. (answer == true and "on" or answer == false and "off" or "not asked yet")
+                .. ". Usage: /sl session on|off")
+        end
     elseif cmd == "ml" or cmd == "loot" then
         SL.MasterWindow:Show()
     elseif cmd == "add" then
