@@ -75,6 +75,93 @@ function Backup:Attendance()
     return table.concat(lines, "\n"), #lines - 1
 end
 
+----------------------------------------------------------------------
+-- One raid's loot in RCLootCouncil's CSV layout, which OXM.gg (and RCLootCouncil itself)
+-- can import. The header must match exactly: RCLootCouncil's importer checks it.
+----------------------------------------------------------------------
+Backup.RCLC_HEADER = "player,date,time,id,item,itemID,itemString,response,votes,class,instance,boss,"
+    .. "difficultyID,mapID,groupSize,gear1,gear2,responseID,isAwardReason,subType,equipLoc,note,owner"
+
+local RESPONSE_ID = { MS = 1, OS = 2, COS = 3 }
+local BEFORE = 30 * 60     -- loot awarded this long before the raid's first award still counts
+local AFTER = 3 * 3600     -- and this long after its last one, unless the next raid starts first
+
+-- The time window a raid's loot falls in.
+function Backup:RaidWindow(raid)
+    local from, to = raid.start - BEFORE, raid.ended + AFTER
+    local raids = SL.Attendance:Raids()
+    for _, other in ipairs(raids) do
+        if other.start > raid.start and other.start < to then to = other.start end
+    end
+    if raid == raids[1] and SL.Raid:Active() then to = math.huge end
+    return from, to
+end
+
+-- The items awarded during a raid, oldest first, each with the boss killed just before it.
+function Backup:RaidAwards(raid)
+    local from, to = self:RaidWindow(raid)
+    local history = SL.epgp:History()
+    local reversed = {}
+    for _, tx in ipairs(history) do
+        if tx.k == "REV" and tx.ref then reversed[tx.ref] = true end
+    end
+    local awards = {}
+    for _, tx in ipairs(history) do
+        if tx.k == "AWARD" and tx.t >= from and tx.t < to and not reversed[SL.EPGP.Id(tx)] then
+            awards[#awards + 1] = tx
+        end
+    end
+    table.sort(awards, function(a, b)
+        if a.t ~= b.t then return a.t < b.t end
+        return a.s < b.s
+    end)
+    local list = {}
+    for _, tx in ipairs(awards) do
+        local boss
+        for _, event in ipairs(raid.events) do
+            if event.boss and event.t <= tx.t then boss = event.boss end
+        end
+        list[#list + 1] = { tx = tx, boss = boss }
+    end
+    return list
+end
+
+function Backup:RaidLoot(raid)
+    local lines = { self.RCLC_HEADER }
+    for index, award in ipairs(self:RaidAwards(raid)) do
+        local tx = award.tx
+        local d = tx.d[1]
+        local info = tx.i and SL.Items.Info(tx.i) or {}
+        local member = SL.epgp:Member(d.n)
+        local class = member and member.class
+        if type(class) ~= "string" or not class:match("^%u+$") then class = "" end
+        local slot = info.equipLoc and info.equipLoc ~= "" and _G[info.equipLoc]
+        local bid = tx.b and (SL.Session.TYPE_LABEL[tx.b] or tx.b) or "Awarded"
+        lines[#lines + 1] = row(
+            d.n,
+            date and date("%d/%m/%y", tx.t) or "",
+            date and date("%H:%M:%S", tx.t) or "",
+            tx.t .. "-" .. index,
+            info.link or (info.name and ("[" .. info.name .. "]")) or ("item:" .. (tx.i or 0)),
+            tx.i or "",
+            tx.i and ("item:" .. tx.i) or "",
+            bid,
+            "",
+            class,
+            "",
+            award.boss or "",
+            "", "", raid.raiders or "",
+            "", "",
+            RESPONSE_ID[tx.b] or "AWARDED",
+            "false",
+            type(info.subType) == "string" and info.subType or "",
+            type(slot) == "string" and slot or "",
+            tx.r or "",
+            tx.by ~= "" and tx.by or tx.a or "")
+    end
+    return table.concat(lines, "\n"), #lines - 1
+end
+
 function Backup:Full()
     local lines = { HEADER .. " " .. time() .. " " .. tostring(SL.guildKey) }
     local authors = {}

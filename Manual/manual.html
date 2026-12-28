@@ -3,7 +3,7 @@
 <p class="covertitle">SYNISTER LOOT</p>
 <p class="covertag">Fair loot. Rewarded effort. Guild progression.</p>
 <p class="coversub">User Manual</p>
-<p class="covermeta">For raiders, Loot Masters, officers and the guild master<br/>Addon version 1.3.0 &#183; World of Warcraft: Forever</p>
+<p class="covermeta">For raiders, Loot Masters, officers and the guild master<br/>Addon version 1.4.0 &#183; World of Warcraft: Forever</p>
 </div>
 
 <h1>Contents</h1>
@@ -83,7 +83,7 @@
 <tr><th width="18%">Tab</th><th>What it shows</th></tr>
 <tr><td><b>Standings</b></td><td>Every guild member's EP, GP, PR and CP. Click a column heading to sort. Type in <b>Find</b> to search by character or class; searching an alt's name finds its main. A main with linked alts shows "+1 alt".</td></tr>
 <tr><td><b>Loot</b></td><td>Every item awarded: when, the item, the winner, the type of bid and the cost.</td></tr>
-<tr><td><b>Attendance</b></td><td>Every tracked raid on the left with its date, boss kills, raiders and standby count. Click a raid to see who was there, how many kills each person was present or on standby for, whether they were there from the start, and the EP they earned. The top row gives each person's attendance over the last 20 raids as a percentage. Standby counts as attending.</td></tr>
+<tr><td><b>Attendance</b></td><td>Every tracked raid on the left with its date, boss kills, raiders and standby count. Click a raid to see who was there, how many kills each person was present or on standby for, whether they were there from the start, and the EP they earned. The top row gives each person's attendance over the last 20 raids as a percentage. Standby counts as attending. <b>Export loot for OXM</b> exports who got what in the selected raid (or the latest raid, if the top row is selected), ready to paste into OXM.gg.</td></tr>
 <tr><td><b>History</b></td><td>Every change to anyone's points, newest first, with the type, who was affected, the change and the reason.</td></tr>
 <tr><td><b>Alts</b></td><td>Which characters are linked to which main (see section 20).</td></tr>
 <tr><td><b>BiS</b></td><td>The Best in Slot lists the guild has published, and your personal lists.</td></tr>
@@ -113,6 +113,13 @@
 <li><b>Standings</b>, <b>Loot history</b>, <b>Attendance</b> and <b>All changes</b> as CSV, for a spreadsheet.</li>
 <li><b>Full backup</b>: all the guild's point records, rules, alt links and BiS lists.</li>
 </ul>
+<h3>Uploading a raid's loot to OXM.gg</h3>
+<ol>
+<li>Open the <b>Attendance</b> tab and click the raid. With the top row selected, the latest raid is used.</li>
+<li>Press <b>Export loot for OXM</b>. The export window opens with that raid's items already selected. Press <b>Ctrl+C</b>.</li>
+<li>On OXM.gg, open <b>Import Loot Data</b>, paste into <b>Paste Loot Export</b> and import.</li>
+</ol>
+<p>The export uses RCLootCouncil's CSV layout, one of the formats OXM.gg accepts. Each line gives the winner, date and time, the item, the bid (Main Spec, Off Spec or Cosmetic), their class, the boss killed just before it, the award note and the officer who awarded it. A raid's loot is everything awarded from 30 minutes before its first award to 3 hours after its last, or until the next raid starts. Reversed awards are left out.</p>
 
 <h2>10. Commands for everyone</h2>
 <table>
@@ -372,7 +379,7 @@
 
 <h2>26. Known limits</h2>
 <ul>
-<li>Version 1.3.0 has been tested in a simulated multi-client environment and used solo in the game. A full live raid and syncing between two real players are still to be proven, so run section 25 first.</li>
+<li>Version 1.4.0 has been tested in a simulated multi-client environment and used solo in the game. A full live raid and syncing between two real players are still to be proven, so run section 25 first.</li>
 <li>Wipes are not awarded EP automatically.</li>
 <li>Members can only catch up when an officer is online.</li>
 <li>The standby list and the raid in progress live on the tracking officer's computer.</li>

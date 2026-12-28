@@ -910,4 +910,72 @@ test("a version check finds old copies and reminds them to update", function()
     T.version, A.version = tv, av
 end)
 
+test("a raid's loot exports in the RCLootCouncil CSV layout OXM imports", function()
+    local function fields(line)
+        local out, i = {}, 1
+        while i <= #line + 1 do
+            if line:sub(i, i) == '"' then
+                local j, value = i + 1, ""
+                while true do
+                    local q = line:find('"', j, true)
+                    if line:sub(q + 1, q + 1) == '"' then
+                        value, j = value .. line:sub(j, q), q + 2
+                    else
+                        value, i = value .. line:sub(j, q - 1), q + 2
+                        break
+                    end
+                end
+                out[#out + 1] = value
+            else
+                local c = line:find(",", i, true) or #line + 1
+                out[#out + 1] = line:sub(i, c - 1)
+                i = c + 1
+            end
+        end
+        return out
+    end
+    H.advance(8 * 3600)
+    local early = D.epgp:AwardItem("Ala Tar", "MS", 100, 1003, D.me, "before the raid")
+    H.advance(2 * 3600)
+    assert(D.Raid:Start())
+    H.advance(600)
+    dray.fire("ENCOUNTER_END", 1, "Loot Lord", 1, 40, 1)
+    H.advance(60)
+    assert(D.epgp:AwardItem("Thorn Wick", "MS", 100, 1001, D.me, "Main Spec, with a comma"))
+    assert(D.epgp:AwardItem("Ala Tar", "COS", 10, 1002, D.me))
+    H.advance(60)
+    assert(D.Raid:End())
+    local raid = D.Attendance:Raids()[1]
+    local text, count = D.Backup:RaidLoot(raid)
+    eq(count, 2, "only this raid's items")
+    local lines = {}
+    for line in text:gmatch("[^\n]+") do lines[#lines + 1] = line end
+    eq(lines[1], "player,date,time,id,item,itemID,itemString,response,votes,class,instance,boss,difficultyID,"
+        .. "mapID,groupSize,gear1,gear2,responseID,isAwardReason,subType,equipLoc,note,owner", "header")
+    for n = 2, #lines do
+        local f = fields(lines[n])
+        eq(#f, 23, "23 fields on line " .. n)
+        assert(#f[1] > 1, "player")
+        assert(f[2]:match("^%d%d?/%d%d?/%d%d?$"), "date dd/mm/yy: " .. f[2])
+        assert(f[3]:match("^%d%d?:%d%d?:%d%d?$"), "time hh:mm:ss")
+        assert(f[4]:match("^%d+%-%d+$"), "id")
+        assert(f[6]:match("^%d+$"), "itemID")
+        assert(f[7]:match("^item:[%d:]+$"), "itemString")
+        assert(f[10] == "" or f[10]:match("^%u+$"), "class")
+        assert(f[18]:match("[%w]+"), "responseID")
+        eq(f[19], "false")
+        eq(f[12], "Loot Lord", "boss")
+    end
+    local first = fields(lines[2])
+    eq(first[1], "Thorn Wick")
+    eq(first[6], "1001")
+    eq(first[8], "Main Spec")
+    eq(first[18], "1")
+    eq(first[22], "Main Spec, with a comma", "a note with a comma survives quoting")
+    eq(fields(lines[3])[8], "Cosmetic")
+    assert(early)
+    D.ExportWindow:ShowText(text, "test")
+    D.MainWindow:Show("Attendance")
+end)
+
 print(string.format("\n%d tests passed.", passed))

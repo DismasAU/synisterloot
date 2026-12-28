@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 1.3.0.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 1.4.0.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 A full user manual for raiders and officers is in [Manual/SynisterLoot-User-Manual.pdf](Manual/SynisterLoot-User-Manual.pdf). Its source is `Manual/manual.html`; rebuild it with `python Manual/build.py` (needs PyMuPDF, and fontTools for a searchable PDF).
 
@@ -66,6 +66,8 @@ Only the officer who started the raid pays out, so a kill is never awarded twice
 The Attendance tab lists every tracked raid with its boss kills, raiders and standby count. Click a raid to see who was there: kills present out of the total, kills on standby, whether they were there at the start, and the EP they earned. The top row shows attendance over the last 20 raids as a percentage per person.
 
 Nothing extra is stored for this. It is read back from the raid-start and boss-kill awards, so every guild member sees the same history, alts count as their main, and a reversed award drops out. An attendance CSV is in the export window.
+
+**Export loot for OXM** on the Attendance tab exports who got what in the selected raid (or the latest raid, when the top row is selected). It opens the export window with the text selected: press Ctrl+C and paste it into OXM.gg's **Import Loot Data** box. The text uses RCLootCouncil's CSV layout, one of the formats OXM.gg accepts, with the exact header RCLootCouncil's importer checks. Each line has the winner, date, time, item, bid type, class, the boss killed just before it, the award note and the awarding officer. A raid's loot is everything awarded from 30 minutes before its first award to 3 hours after its last, or until the next raid starts, with reversed awards left out.
 
 ## Mains and alts
 

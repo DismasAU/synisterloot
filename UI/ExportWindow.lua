@@ -71,6 +71,16 @@ local function build()
     f.say = say
 end
 
+-- Opens the window with ready-made text, such as one raid's loot.
+function Export:ShowText(text, note)
+    self:Show()
+    frame.input:SetText(text)
+    if frame.input.SetCursorPosition then frame.input:SetCursorPosition(0) end
+    frame.input:SetFocus()
+    if frame.input.HighlightText then frame.input:HighlightText() end
+    frame.say(note)
+end
+
 function Export:Show()
     if not frame then build() end
     frame.restoreNote:SetText("Officers: paste a backup above, then restore.")

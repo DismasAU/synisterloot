@@ -661,7 +661,20 @@ local function buildAttendance(p)
             W.Colour(c[2], d.good and C.green or C.text)
             W.Colour(c[3], C.muted)
         end)
-    p.foot = W.Label(p, "", 0, -472, PW, "muted")
+    p.foot = W.Label(p, "", 0, -472, PW - 200, "muted")
+    -- The selected raid's loot (or the latest raid's), in the CSV layout OXM.gg imports.
+    p.lootButton = W.Button(p, "Export loot for OXM", 180, PW - 180, -462, function()
+        local raids = SL.Attendance:Raids()
+        local raid
+        for _, r in ipairs(raids) do
+            if r.start == picked then raid = r end
+        end
+        raid = raid or raids[1]
+        if not raid then return end
+        local text, count = SL.Backup:RaidLoot(raid)
+        SL.ExportWindow:ShowText(text, string.format("%d item(s) from the raid on %s, in RCLootCouncil CSV. "
+            .. "Ctrl+C to copy, then paste it into OXM.gg's Import Loot Data box.", count, when(raid.start)))
+    end, "primary")
 
     p.refresh = function()
         local raids = SL.Attendance:Raids()
@@ -702,6 +715,7 @@ local function buildAttendance(p)
             end
         end
         p.people:SetData(rows)
+        if #raids > 0 then p.lootButton:Show() else p.lootButton:Hide() end
         p.foot:SetText(#raids == 0
             and "No raids yet. Press Start raid on the Raid tab; boss kills are then recorded here automatically."
             or (#raids .. " raid(s)" .. DOT .. "click a raid for who was there" .. DOT

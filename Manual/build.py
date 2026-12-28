@@ -9,7 +9,7 @@ import pymupdf
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 OUT = os.path.join(HERE, "SynisterLoot-User-Manual.pdf")
 
 GOLD = "#a87a1e"

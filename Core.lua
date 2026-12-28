@@ -4,7 +4,7 @@ SynisterLoot = SL
 
 SL.addonName = ADDON
 SL.title = "Synister Loot"
-SL.version = "1.3.0"
+SL.version = "1.4.0"
 SL.PROTOCOL = 1
 SL.PREFIX = "SynLoot"
 
