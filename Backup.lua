@@ -134,6 +134,11 @@ function Backup:RaidLoot(raid)
         local info = tx.i and SL.Items.Info(tx.i) or {}
         local member = SL.epgp:Member(d.n)
         local class = member and member.class
+        -- A record made by the award itself has no class yet; the group roster usually does.
+        if type(class) ~= "string" or class == "" then
+            local inGroup = SL.Group.members[d.n]
+            class = inGroup and inGroup.class
+        end
         if type(class) ~= "string" or not class:match("^%u+$") then class = "" end
         local slot = info.equipLoc and info.equipLoc ~= "" and _G[info.equipLoc]
         local bid = tx.b and (SL.Session.TYPE_LABEL[tx.b] or tx.b) or "Awarded"

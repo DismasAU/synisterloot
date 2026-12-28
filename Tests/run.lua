@@ -972,6 +972,7 @@ test("a raid's loot exports in the RCLootCouncil CSV layout OXM imports", functi
     eq(first[8], "Main Spec")
     eq(first[18], "1")
     eq(first[22], "Main Spec, with a comma", "a note with a comma survives quoting")
+    eq(first[10], "WARRIOR", "the winner's class is filled in")
     eq(fields(lines[3])[8], "Cosmetic")
     assert(early)
     D.ExportWindow:ShowText(text, "test")
