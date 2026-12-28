@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 1.2.0.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 1.3.0.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 A full user manual for raiders and officers is in [Manual/SynisterLoot-User-Manual.pdf](Manual/SynisterLoot-User-Manual.pdf). Its source is `Manual/manual.html`; rebuild it with `python Manual/build.py` (needs PyMuPDF, and fontTools for a searchable PDF).
 
@@ -131,6 +131,10 @@ Report anything that fails along with the output of `/sl diag`, and install BugS
 12. Start bidding: every member's window opens; a class that cannot use the item has Main Spec and Off Spec greyed out.
 13. Bids arrive on the Master Looter's window only. Changing a bid replaces the old one.
 14. Award: the item lands in the winner's bags, raid chat announces it, and GP updates for everyone.
+
+## Version check
+
+Press **Version check** on the Raid tab, or type `/sl version` while in a raid or party. After a few seconds chat lists who is on the latest version, who is out of date and who did not reply. Anyone out of date sees a reminder in their own chat to update. Copies from 1.3.0 on answer directly. Older copies can't answer, so their version comes from the guild sync announcement; if an officer ran the check, they are also whispered a reminder. Anyone with no addon, or too old to answer and not seen in guild sync, shows as "no reply".
 
 ## Checking your own points by whisper
 

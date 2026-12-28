@@ -12,6 +12,7 @@ local SETTINGS = {
 local HELP = {
     "/sl - open standings",
     "/sl ml - open the Master Looter window",
+    "/sl version - check which Synister Loot version everyone in your group runs",
     "/sl session on|off - use Synister Loot for this raid (Master Looter)",
     "/sl add [item link or ID] - add an item to the loot queue",
     "/sl raid start | end - track a raid: boss kills award EP automatically",
@@ -117,6 +118,9 @@ local function handle(msg)
         SL.MainWindow:Show("Raid")
     elseif cmd == "help" then
         for _, line in ipairs(HELP) do SL.Print(line) end
+    elseif cmd == "version" or cmd == "versions" then
+        local _, message = SL.Version:Check()
+        SL.Print(message)
     elseif cmd == "session" then
         local arg = rest:lower():match("^%s*(%S*)")
         if arg == "on" or arg == "off" then

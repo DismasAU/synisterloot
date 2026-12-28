@@ -130,6 +130,7 @@ end
 
 local function onHello(fields, sender)
     if sender == SL.me then return end
+    if SL.Version then SL.Version.Note(sender, fields[2]) end
     local protocol = tonumber(fields[1])
     if protocol ~= SL.PROTOCOL then
         if protocol and protocol > SL.PROTOCOL and not Sync.warnedVersion then

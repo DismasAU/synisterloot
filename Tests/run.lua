@@ -873,4 +873,41 @@ test("the master looter is asked whether to use Synister Loot this raid", functi
     D.settings.testMode, dray.autoConfirm = test, confirm
 end)
 
+test("a version check finds old copies and reminds them to update", function()
+    eq(D.Version.Compare("1.2.0", "1.10.0"), -1)
+    eq(D.Version.Compare("1.3.0", "1.3"), 0)
+    eq(D.Version.Compare("2.0.0", "1.9.9"), 1)
+    local tv, av = T.version, A.version
+    -- Ala runs a copy that answers but is older; Thorn runs one too old to answer at all,
+    -- whose version is only known from the guild hello.
+    A.version = "1.2.0"
+    T.version = "1.1.0"
+    T.Comms:Register("VERQ", function() end)
+    T.Sync:Hello(true)
+    H.advance(2)
+    eq(D.Version.seen["Thorn Wick"], "1.1.0", "version learned from the guild hello")
+    local chat, alaOut = #H.chat, #ala.output
+    local ok = D.Version:Check()
+    assert(ok)
+    eq(select(1, D.Version:Check()), false, "only one check at a time")
+    H.advance(D.Version.WAIT + 2)
+    local last = D.Version.last
+    eq(last.latest, D.version)
+    eq(#last.current, 1, "only Dray is current")
+    eq(#last.outdated, 2)
+    local found = false
+    for i = chat + 1, #H.chat do
+        local c = H.chat[i]
+        if c.channel == "WHISPER" and c.from == "Dray Ven" and c.text:find("1.1.0", 1, true) then found = true end
+    end
+    assert(found, "the copy too old to answer is whispered a reminder")
+    local reminded = false
+    for i = alaOut + 1, #ala.output do
+        if ala.output[i]:find("out of date", 1, true) then reminded = true end
+    end
+    assert(reminded, "an older copy that answers prints its own reminder")
+    -- Thorn keeps the silenced VERQ handler; later tests must not rely on Thorn answering.
+    T.version, A.version = tv, av
+end)
+
 print(string.format("\n%d tests passed.", passed))

@@ -3,7 +3,7 @@
 <p class="covertitle">SYNISTER LOOT</p>
 <p class="covertag">Fair loot. Rewarded effort. Guild progression.</p>
 <p class="coversub">User Manual</p>
-<p class="covermeta">For raiders, Loot Masters, officers and the guild master<br/>Addon version 1.2.0 &#183; World of Warcraft: Forever</p>
+<p class="covermeta">For raiders, Loot Masters, officers and the guild master<br/>Addon version 1.3.0 &#183; World of Warcraft: Forever</p>
 </div>
 
 <h1>Contents</h1>
@@ -207,18 +207,19 @@
 <h2>15. Running a raid night, step by step</h2>
 <h3>Before the raid</h3>
 <ol>
-<li>Decide which officer is Loot Master and which officer will track the raid (it can be the same person). Check everyone has the current version.</li>
+<li>Decide which officer is Loot Master and which officer will track the raid (it can be the same person).</li>
 <li>Form the raid. Set the loot method to <b>Master Looter</b> with the officer as Loot Master, and the loot threshold to match <b>Loot quality queued</b>.</li>
 <li>As soon as the officer becomes Loot Master, Synister Loot asks <b>Use Synister Loot EPGP for this raid?</b> Answer <b>Yes</b>. From then on, every boss loot window opens the Master Looter window with the items already in its queue. <b>No</b> leaves the addon idle for the raid: no automatic window, and no boss-kill EP question. Change your mind with <span class="code">/sl session on</span> or <span class="code">/sl session off</span>. The answer survives a <span class="code">/reload</span>, and you are asked again in your next raid.</li>
 <li>Add any standby players on the Raid tab, or let them whisper <span class="code">standby</span> once the raid starts.</li>
+<li>Once everyone is in the raid, press <b>Version check</b> on the Raid tab (or type <span class="code">/sl version</span>). After a few seconds chat lists who is up to date, who is out of date and who did not reply. Anyone out of date is reminded in their own chat to update. Ask anyone who did not reply to install the addon. Copies older than 1.3.0 cannot answer, so they show their version from the last guild sync, or as no reply.</li>
 </ol>
 <h3>Starting</h3>
-<ol start="5">
+<ol start="6">
 <li>The tracking officer opens the <b>Raid</b> tab, presses <b>Start raid</b> and confirms. Everyone in the group, and the standby list, gets the raid-start EP. Raid chat announces the start and who to whisper for standby.</li>
 <li>Only this officer pays out for the rest of the night. Another officer's Start button tells them who is already tracking, so kills are never paid twice. The tracking officer should stay in the raid until the end.</li>
 </ol>
 <h3>Each boss</h3>
-<ol start="7">
+<ol start="8">
 <li>When a boss dies, the tracking officer's addon awards the boss-kill EP to everyone in the group, and the standby share to standby, and says so in raid chat. Nothing to click.</li>
 <li>Wipes award nothing automatically. To reward a long night of wipes, use <b>Award to everyone in your group</b> on the Raid tab with a reason.</li>
 <li>The Loot Master opens the boss's loot. If they answered Yes, items at or above the quality threshold go into the loot queue and the Master Looter window opens.</li>
@@ -226,7 +227,7 @@
 <li>For items nobody wants, press <b>Disenchant</b>, <b>Guild bank</b> or <b>Skip</b>. No points change.</li>
 </ol>
 <h3>Ending</h3>
-<ol start="12">
+<ol start="13">
 <li>The tracking officer presses <b>End raid</b>. A summary goes to chat and the standby list is cleared. A raid left running closes itself after 12 hours.</li>
 <li>Check the Loot and Attendance tabs. Fix any mistake by reversing it (section 19).</li>
 <li>Take a full backup every so often.</li>
@@ -258,7 +259,7 @@
 
 <h2>18. The Raid tab: awards, adjustments and decay</h2>
 <ul>
-<li><b>Raid tracking</b>: Start raid / End raid, and the <b>Standby</b> list. Type a name and press <b>Add or remove</b>; a name already on the list is removed. <b>Clear</b> empties it. Only guild members can be added, and a first name is enough if it is unique.</li>
+<li><b>Raid tracking</b>: Start raid / End raid, and the <b>Standby</b> list. Type a name and press <b>Add or remove</b>; a name already on the list is removed. <b>Clear</b> empties it. Only guild members can be added, and a first name is enough if it is unique. <b>Version check</b> lists which Synister Loot version everyone in your group runs, and reminds anyone out of date to update.</li>
 <li><b>Award to everyone in your group</b>: EP and/or CP with a reason, for wipes, bonuses or anything the tracker does not cover. Standby is not included.</li>
 <li><b>Adjust one character</b>: name, EP, GP and CP changes (negative numbers subtract) and a reason. Every adjustment is recorded.</li>
 <li><b>Decay</b>: <b>Apply decay now</b> reduces everyone's EP, and gear GP if that option is on, by the Decay percentage. Agree a schedule as a guild, for example weekly after the last raid.</li>
@@ -316,6 +317,7 @@
 <tr><th width="38%">Command</th><th>What it does</th><th width="20%">Who</th></tr>
 <tr><td class="code">/sl</td><td>Open the main window</td><td>All</td></tr>
 <tr><td class="code">/sl ml</td><td>Master Looter window</td><td>Loot Master, officers</td></tr>
+<tr><td class="code">/sl version</td><td>Check which version everyone in your group runs; anyone out of date is reminded to update</td><td>Everyone</td></tr>
 <tr><td class="code">/sl session on | off</td><td>Use Synister Loot for this raid, or stop (boss loot opens the Master Looter window)</td><td>Loot Master</td></tr>
 <tr><td class="code">/sl add [item link or ID]</td><td>Add an item to the loot queue by hand</td><td>Loot Master, officers</td></tr>
 <tr><td class="code">/sl raid start | end</td><td>Start or end raid tracking</td><td>Officers</td></tr>
@@ -370,7 +372,7 @@
 
 <h2>26. Known limits</h2>
 <ul>
-<li>Version 1.2.0 has been tested in a simulated multi-client environment and used solo in the game. A full live raid and syncing between two real players are still to be proven, so run section 25 first.</li>
+<li>Version 1.3.0 has been tested in a simulated multi-client environment and used solo in the game. A full live raid and syncing between two real players are still to be proven, so run section 25 first.</li>
 <li>Wipes are not awarded EP automatically.</li>
 <li>Members can only catch up when an officer is online.</li>
 <li>The standby list and the raid in progress live on the tracking officer's computer.</li>
