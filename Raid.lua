@@ -205,16 +205,26 @@ function Raid:BossKilled(name)
     local last = r.bosses[name]
     if last and time() - last < REPEAT then return false end
     local amount = SL.settings.epBoss or 0
+    local cp = SL.settings.cpBoss or 0
     local names = SL.Group:Names()
-    if amount <= 0 or #names == 0 then return false end
-    SL.epgp:AwardEP(names, amount, "Boss kill: " .. name, SL.me)
-    local waiting = payStandby(amount, "Boss kill: " .. name)
+    if (amount <= 0 and cp <= 0) or #names == 0 then return false end
+    local waiting = 0
+    if amount > 0 then
+        SL.epgp:AwardEP(names, amount, "Boss kill: " .. name, SL.me)
+        waiting = payStandby(amount, "Boss kill: " .. name)
+    end
+    -- Cosmetic Points go to the people in the group only, not to standby.
+    if cp > 0 then SL.epgp:AwardCP(names, cp, "Boss kill: " .. name, SL.me) end
     r.bosses[name] = time()
     r.kills = r.kills + 1
-    r.ep = r.ep + amount
+    r.ep = r.ep + math.max(0, amount)
+    r.cp = (r.cp or 0) + math.max(0, cp)
     r.lastBoss = name
-    say(string.format("%s defeated: %d EP to %d raid members%s.", name, amount, #names,
-        waiting > 0 and string.format(" and %d on standby", waiting) or ""))
+    local parts = {}
+    if amount > 0 then parts[#parts + 1] = amount .. " EP" end
+    if cp > 0 then parts[#parts + 1] = cp .. " CP" end
+    say(string.format("%s defeated: %s to %d raid members%s.", name, table.concat(parts, " and "), #names,
+        waiting > 0 and string.format(" (EP also to %d on standby)", waiting) or ""))
     SL:Fire("RAID")
     return true
 end

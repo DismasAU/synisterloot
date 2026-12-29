@@ -4,7 +4,7 @@
 
 A guild EPGP addon for **World of Warcraft: Forever** (interface 16001). The Master Looter puts an item up, every raider gets a private bidding window (Main Spec, Off Spec, Cosmetic or Pass), the addon ranks the bids, and the award updates everyone's standings before the next item.
 
-**Status: 1.4.0.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
+**Status: 1.5.0.** The logic passes an automated multi-client simulation and the windows and BiS import have been used solo in the live client, but it has not yet run in a real raid or synced between two real clients. Do not rely on it for real guild loot until the test checklist below has been worked through.
 
 A full user manual for raiders and officers is in [Manual/SynisterLoot-User-Manual.pdf](Manual/SynisterLoot-User-Manual.pdf). Its source is `Manual/manual.html`; rebuild it with `python Manual/build.py` (needs PyMuPDF, and fontTools for a searchable PDF).
 
@@ -40,7 +40,7 @@ Equal PR (or equal CP bids) is settled by a random roll that each bid is given w
 - **PR = EP / (Base GP + gear GP)**. Base GP defaults to 1000 and is never decayed.
 - **EP** is awarded by officers: to the whole group from the Raid tab or `/sl ep`, and after a raid boss kill the Master Looter is asked whether to award the boss EP.
 - **GP** is added when an item is won.
-- **CP (Cosmetic Points)** is a separate balance for mounts, pets and appearances. It never affects PR and never decays. Minimum bid 10, in steps of 5, never more than you have.
+- **CP (Cosmetic Points)** is a separate balance for mounts, pets and appearances. You earn 1 CP for every boss kill while a raid is tracked, and officers can award more. It never affects PR and never decays. Minimum bid 10, in steps of 5, never more than you have.
 - Every change is a ledger entry (History tab). Officers can reverse an entry, which adds a new entry rather than deleting the old one.
 
 Default GP prices: armour, rings, necks, cloaks and ranged 100; shields and off-hand items 125; one-handed weapons and trinkets 150; two-handed weapons 200. Change them with `/sl price`, set a fixed price for one item with `/sl itemgp`, or edit the cost in the Master Looter window before starting.
@@ -53,7 +53,7 @@ Guild rules and prices are shared the same way. When an officer changes one, eve
 
 ## Raid tracking
 
-On the Raid tab an officer presses **Start raid**. The group gets the raid-start EP once, and from then on every boss kill awards the boss-kill EP to everyone in the group, with a line in raid chat. **End raid** stops it. Both amounts are on the Settings tab; set either to 0 to turn it off.
+On the Raid tab an officer presses **Start raid**. The group gets the raid-start EP once, and from then on every boss kill awards the boss-kill EP and the boss-kill CP (1 by default) to everyone in the group, with a line in raid chat. Standby gets its share of the EP but no CP. **End raid** stops it. All three amounts are on the Settings tab; set any to 0 to turn it off.
 
 Only the officer who started the raid pays out, so a kill is never awarded twice, and another officer's Start button reports who is already tracking. Wipes are not awarded automatically.
 

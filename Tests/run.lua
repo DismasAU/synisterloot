@@ -406,7 +406,7 @@ test("every window builds and refreshes; slash commands run", function()
         end
         if client ~= dray then eq(#boxes, 0, "members never get the Settings tab") end
         if client == dray then
-        eq(#boxes, 12 + #SL.Items.SLOT_ORDER, "one box per rule and per slot")
+        eq(#boxes, 13 + #SL.Items.SLOT_ORDER, "one box per rule and per slot")
         local function typeInto(box, text)
             box:SetText(text)
             box.__scripts.OnEditFocusLost(box)
@@ -422,9 +422,9 @@ test("every window builds and refreshes; slash commands run", function()
         typeInto(boxes[2], "0.75")
         eq(SL.settings.msMult, officer and 0.75 or 1, "multipliers take decimals")
         typeInto(boxes[2], "1")
-        typeInto(boxes[13], "140")
+        typeInto(boxes[14], "140")
         eq(SL.Items.Price("INVTYPE_HEAD", nil, SL.settings), officer and 140 or 100, "slot prices are editable")
-        typeInto(boxes[13], "100")
+        typeInto(boxes[14], "100")
         eq(SL.settings.prices.INVTYPE_HEAD, nil, "a default price is not stored")
         end
         SL.MasterWindow:Show()
@@ -507,6 +507,9 @@ end)
 
 test("raid tracking: start awards attendance, boss kills award EP once, end stops it", function()
     local before = (D.epgp:Get("Thorn Wick"))
+    local cpBefore = select(4, D.epgp:Get("Thorn Wick"))
+    local lateCp = select(4, D.epgp:Get("Late Comer"))
+    eq(D.settings.cpBoss, 1, "one Cosmetic Point per boss kill by default")
     eq((T.Raid:Start()), false, "a member cannot start a raid")
     -- "Late Comer" is in the guild but not in the raid group: standby at half rate.
     local late = (D.epgp:Get("Late Comer"))
@@ -544,6 +547,9 @@ test("raid tracking: start awards attendance, boss kills award EP once, end stop
     eq((D.epgp:Get("Thorn Wick")), expected, "one award per kill, from the tracker only")
     eq((T.epgp:Get("Thorn Wick")), expected, "the award reaches the raid")
     eq(D.Raid:Active().kills, 1)
+    eq(select(4, D.epgp:Get("Thorn Wick")), cpBefore + 1, "the kill awards 1 CP")
+    eq(select(4, T.epgp:Get("Thorn Wick")), cpBefore + 1, "the CP reaches the raid")
+    eq(select(4, D.epgp:Get("Late Comer")), lateCp, "standby gets no CP")
     eq((D.epgp:Get("Late Comer")), late + (D.settings.epAttendance + D.settings.epBoss) / 2,
         "standby gets its share of the kill; someone in the group is not paid twice")
     assert(D.Raid:End())
@@ -556,6 +562,7 @@ test("raid tracking: start awards attendance, boss kills award EP once, end stop
     dray.autoConfirm = true
     eq(#dray.popups, asked + 1, "the boss-kill question comes back once tracking stops")
     eq((D.epgp:Get("Thorn Wick")), expected, "nothing is awarded automatically after the raid ends")
+    eq(select(4, D.epgp:Get("Thorn Wick")), cpBefore + 1, "and no CP after the raid ends")
 end)
 
 test("alts: an alt shares its main's points, links sync, awards go to the main once", function()
@@ -651,7 +658,10 @@ test("attendance: raids, kills and standby are read back from the point records"
     H.advance(200)
     dray.fire("ENCOUNTER_END", 2, "Second Boss", 1, 40, 1)
     H.advance(10)
-    local mistake = D.epgp:History()[1]
+    local mistake -- the standby half of the kill (the kill also wrote a CP record after it)
+    for _, tx in ipairs(D.epgp:History()) do
+        if tx.k == "EP" and tx.r:find("(standby)", 1, true) then mistake = tx break end
+    end
     H.advance(200)
     dray.fire("ENCOUNTER_END", 3, "Third Boss", 1, 40, 1)
     assert(D.Raid:End())

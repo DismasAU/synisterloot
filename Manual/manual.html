@@ -3,7 +3,7 @@
 <p class="covertitle">SYNISTER LOOT</p>
 <p class="covertag">Fair loot. Rewarded effort. Guild progression.</p>
 <p class="coversub">User Manual</p>
-<p class="covermeta">For raiders, Loot Masters, officers and the guild master<br/>Addon version 1.4.0 &#183; World of Warcraft: Forever</p>
+<p class="covermeta">For raiders, Loot Masters, officers and the guild master<br/>Addon version 1.5.0 &#183; World of Warcraft: Forever</p>
 </div>
 
 <h1>Contents</h1>
@@ -42,7 +42,7 @@
 <tr><td><b>EP</b><br/>Effort Points</td><td>Earned for turning up and killing bosses: when the raid starts, for every boss kill, and for time on standby. Officers can also award bonus EP.</td></tr>
 <tr><td><b>GP</b><br/>Gear Points</td><td>Charged when you win an item. Everyone also has a <b>base GP</b> of 1,000 that is never charged or decayed; it stops a new raider's PR from being enormous.</td></tr>
 <tr><td><b>PR</b><br/>Priority</td><td><b>PR = EP &#247; GP</b>, where GP is base GP plus gear GP. The highest PR wins Main Spec and Off Spec bids.</td></tr>
-<tr><td><b>CP</b><br/>Cosmetic Points</td><td>A separate balance for mounts, pets and appearance items. It is spent by bidding and never affects PR or decays.</td></tr>
+<tr><td><b>CP</b><br/>Cosmetic Points</td><td>A separate balance for mounts, pets and appearance items. You earn 1 CP for every boss kill while a raid is tracked, and officers can award more. It is spent by bidding and never affects PR or decays.</td></tr>
 </table>
 <p class="example"><b>Worked example.</b> You have 2,400 EP and have been charged 200 GP for gear. Your GP is 1,000 + 200 = 1,200, so your PR is 2,400 &#247; 1,200 = <b>2.000</b>. You win a 100 GP item on Main Spec: your GP becomes 1,300 and your PR drops to 2,400 &#247; 1,300 = <b>1.846</b>. Winning the same item on Off Spec would charge only 50 GP.</p>
 <p><b>Decay.</b> From time to time an officer applies decay, 10% by default. It reduces everyone's EP and gear GP by that percentage; base GP is never decayed. Decay stops old points counting forever and lets newer raiders catch up.</p>
@@ -194,6 +194,7 @@
 <tr><td>Cosmetic bid step</td><td>5</td><td>CP bids go up in steps of this</td></tr>
 <tr><td>Raid start EP</td><td>100</td><td>EP to the group when a raid is started (0 = off)</td></tr>
 <tr><td>Boss kill EP</td><td>50</td><td>EP to the group for each boss kill (0 = off)</td></tr>
+<tr><td>Boss kill CP</td><td>1</td><td>Cosmetic Points to the group for each boss kill (0 = off). Standby gets none.</td></tr>
 <tr><td>Loot quality queued</td><td>4</td><td>Lowest item quality added to the loot queue (3 = rare, 4 = epic)</td></tr>
 <tr><td>Standby share</td><td>100</td><td>Percentage of raid EP paid to people on standby</td></tr>
 </table>
@@ -227,7 +228,7 @@
 </ol>
 <h3>Each boss</h3>
 <ol start="8">
-<li>When a boss dies, the tracking officer's addon awards the boss-kill EP to everyone in the group, and the standby share to standby, and says so in raid chat. Nothing to click.</li>
+<li>When a boss dies, the tracking officer's addon awards the boss-kill EP and 1 CP to everyone in the group, and the standby share of the EP to standby, and says so in raid chat. Nothing to click.</li>
 <li>Wipes award nothing automatically. To reward a long night of wipes, use <b>Award to everyone in your group</b> on the Raid tab with a reason.</li>
 <li>The Loot Master opens the boss's loot. If they answered Yes, items at or above the quality threshold go into the loot queue and the Master Looter window opens.</li>
 <li>For each item: select it, check the GP cost, press <b>Start bidding</b>, wait for the bids, then <b>Award</b> (sections 16 and 17).</li>
@@ -370,7 +371,7 @@
 </ol>
 <p class="tochead">In a master-loot group</p>
 <ol start="9">
-<li>Start raid, kill a boss, and check EP is awarded and announced. If not, award by hand and report it.</li>
+<li>Start raid, kill a boss, and check EP and CP are awarded and announced. If not, award by hand and report it.</li>
 <li>Loot a qualifying item (lower <b>Loot quality queued</b> temporarily if needed). Start bidding: every member's window opens, and a class that cannot use the item has Main and Off Spec greyed out.</li>
 <li>Award: the item lands in the winner's bags, raid chat announces it, and GP updates for everyone.</li>
 <li>End raid and check the Attendance tab.</li>
@@ -379,7 +380,7 @@
 
 <h2>26. Known limits</h2>
 <ul>
-<li>Version 1.4.0 has been tested in a simulated multi-client environment and used solo in the game. A full live raid and syncing between two real players are still to be proven, so run section 25 first.</li>
+<li>Version 1.5.0 has been tested in a simulated multi-client environment and used solo in the game. A full live raid and syncing between two real players are still to be proven, so run section 25 first.</li>
 <li>Wipes are not awarded EP automatically.</li>
 <li>Members can only catch up when an officer is online.</li>
 <li>The standby list and the raid in progress live on the tracking officer's computer.</li>

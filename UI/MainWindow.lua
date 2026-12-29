@@ -411,6 +411,7 @@ local RULES = {
     { "Cosmetic bid step", "cpIncrement", "CP", 1, 1000000, true },
     { "Raid start EP", "epAttendance", "to the group at raid start", 0, 1000000, true },
     { "Boss kill EP", "epBoss", "to the group per boss", 0, 1000000, true },
+    { "Boss kill CP", "cpBoss", "to the group per boss", 0, 1000000, true },
     { "Loot quality queued", "minQuality", "3 = rare, 4 = epic", 0, 5, true },
     { "Standby share", "standbyPercent", "percent of raid EP", 0, 100 },
 }
@@ -490,7 +491,7 @@ local function buildSettings(p)
     pricePane:Hide()
 
     for i, rule in ipairs(RULES) do
-        local y = -62 - (i - 1) * 30
+        local y = -62 - (i - 1) * 28
         local key = rule[2]
         W.Label(rulesPane, rule[1], 14, y - 4, 180, "body")
         local note = W.Label(rulesPane, rule[3], 196, y - 5, 146, "small")

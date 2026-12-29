@@ -18,7 +18,7 @@ local RULES = {
     bidDuration = { "n", 5, 600, true }, officerRank = { "n", 0, 9, true }, decayPercent = { "n", 0, 100 },
     standbyPercent = { "n", 0, 100 }, cpMinBid = { "n", 0, 1000000, true }, cpIncrement = { "n", 1, 1000000, true },
     epAttendance = { "n", 0, 1000000, true }, epBoss = { "n", 0, 1000000, true },
-    epWipe = { "n", 0, 1000000, true }, epStandby = { "n", 0, 1000000, true }, cpRaid = { "n", 0, 1000000, true },
+    epWipe = { "n", 0, 1000000, true }, epStandby = { "n", 0, 1000000, true }, cpBoss = { "n", 0, 1000000, true },
     minQuality = { "n", 0, 5, true },
     closeEarly = { "b" }, announce = { "b" }, strictEligibility = { "b" }, bossPrompt = { "b" }, decayGP = { "b" }, standbyWhisper = { "b" }, epgpWhisper = { "b" },
     sessionPrompt = { "b" },
